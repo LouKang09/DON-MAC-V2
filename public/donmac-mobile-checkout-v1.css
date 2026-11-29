@@ -1,7 +1,7 @@
 /* Approved mobile workflow, 29 Nov 2026. Desktop stays split-pane. */
 html.dm-commercial-v2 body #authScreen #authForm #authTitle{text-align:center!important;margin:0 0 .8rem!important}
 html.dm-commercial-v2 body #authScreen #authForm #authSubmit,
-html.dm-commercial-v2 body #authScreen #authForm #authSubmit:hover:not(:disabled){background:#168547!important;border:1px solid #66b784!important;color:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:.65rem!important;border-radius:999px!important}
+html.dm-commercial-v2 body #authScreen #authForm #authSubmit:hover:not(:disabled){background:#095b3d!important;border:2px solid #ffffffa0!important;color:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:.65rem!important;border-radius:999px!important}
 html.dm-commercial-v2 body #authScreen #authForm #authSubmit :is(span,svg,.dm-ua-icon,.dm-ua-context){color:#fff!important;opacity:1!important}
 html.dm-commercial-v2 body #authScreen #authForm #authSubmit svg{stroke:currentColor!important;width:1.2rem!important;height:1.2rem!important}
 html.dm-commercial-v2 body #authScreen #authForm #authSubmit>.dm-signin-glyph{display:block!important;flex:0 0 1.2rem!important;visibility:visible!important}
@@ -16,16 +16,19 @@ html.dm-commercial-v2.dm-cashier-role body #app #view-pos.active{padding:var(--d
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos.active .pos-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos.active .catalog-panel>.dm-v2-section-heading{display:none!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos .catalog-panel .catalog-tools{margin:0 0 .45rem!important}
-html.dm-commercial-v2.dm-cashier-role body #app #view-pos .catalog-search-wrap{min-height:2.35rem!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos .catalog-search-wrap{box-sizing:border-box!important;height:2.5rem!important;min-height:2.5rem!important;max-height:2.5rem!important;border:1px solid #92bea7!important;border-radius:999px!important;padding:0 .8rem!important;outline:0!important;box-shadow:none!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos .catalog-search-wrap:focus-within{border-color:#095b3d!important;box-shadow:inset 0 0 0 1px #095b3d!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos .catalog-search-wrap #searchBox,
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos .catalog-search-wrap #searchBox:is(:focus,:focus-visible){box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #categoryTabs{margin:0 0 .55rem!important;gap:.35rem!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #categoryTabs .category-tile{flex-basis:calc((100% - 1.05rem)/4)!important;min-height:3.3rem!important;gap:.12rem!important;align-items:center!important;justify-content:center!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #categoryTabs .category-tile .category-symbol{width:1.85rem!important;height:1.85rem!important;max-height:1.85rem!important;overflow:visible!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid{grid-template-rows:repeat(3,minmax(0,auto))!important;grid-auto-columns:calc((100% - .6rem)/3)!important;gap:.3rem!important;scroll-padding:0!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .availability-hover{min-width:0!important;max-width:100%!important;height:100%!important}
-html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card{min-height:0!important;height:100%!important;max-height:none!important;gap:.13rem!important;padding:.35rem!important;justify-content:flex-start!important}
-html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .product-art{height:clamp(2.7rem,calc((100dvh - 24rem)/3),5rem)!important;min-height:0!important;max-height:none!important;background:#fff!important;border-radius:.4rem!important;overflow:visible!important;flex:none!important;order:-1!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card{min-height:0!important;height:100%!important;max-height:none!important;gap:.1rem!important;padding:.3rem!important;justify-content:flex-start!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .product-art{height:clamp(2.15rem,calc((100dvh - 28rem)/3),4.1rem)!important;min-height:0!important;max-height:none!important;background:#fff!important;border-radius:.4rem!important;overflow:visible!important;flex:none!important;order:-1!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .product-art img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important}
-html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card h4{font-size:clamp(.62rem,2.9vw,.78rem)!important;min-height:2.2em!important;line-height:1.13!important;overflow:visible!important;display:block!important;-webkit-line-clamp:unset!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card h4{font-size:clamp(.62rem,2.9vw,.78rem)!important;min-height:2.2em!important;line-height:1.1!important;overflow:visible!important;display:block!important;-webkit-line-clamp:unset!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .cat{font-size:.52rem!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .price{font-size:clamp(.73rem,3.3vw,.87rem)!important;line-height:1.25!important;margin-top:auto!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .product-add-circle{width:1.1rem!important;height:1.1rem!important;right:.32rem!important;bottom:.32rem!important}
@@ -34,8 +37,8 @@ html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-menu-pagination{di
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-menu-pagination button{display:grid;place-items:center;border:0;background:#eaf4ed;color:#095b3d;width:1.65rem;height:1.65rem;border-radius:50%;font-size:1.2rem;padding:0}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-menu-pagination button:disabled{opacity:.35}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-menu-pagination.dm-one-page{visibility:hidden;height:0;margin:0}
-html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-menu-checkout-bar{display:flex!important;align-items:center;position:sticky;bottom:0;z-index:5;background:#fff;padding:.45rem 3.35rem .45rem 0}
-html.dm-commercial-v2.dm-cashier-role body #app #view-pos #dmOpenCheckout{background:#bc2333!important;color:#fff!important;border:0;border-radius:999px;width:100%;min-height:2.85rem;font-size:1rem;font-weight:800;display:flex;gap:.55rem;align-items:center;justify-content:center}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-menu-checkout-bar{display:flex!important;align-items:center;justify-content:center;position:relative;bottom:auto;z-index:5;background:#fff;padding:.45rem 0 .55rem;box-sizing:border-box!important;width:100%!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #dmOpenCheckout{background:#bc2333!important;color:#fff!important;border:0;border-radius:999px;width:min(100%,calc(100vw - 150px));max-width:100%;min-height:2.85rem;font-size:clamp(.78rem,3.9vw,1rem);font-weight:800;display:flex;gap:.35rem;align-items:center;justify-content:center;padding:.45rem .5rem;box-sizing:border-box}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #dmOpenCheckout:disabled{opacity:.55}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #dmOpenCheckout svg{width:1.25rem;height:1.25rem}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos .dm-checkout-count{font-size:.7rem;background:#ffffff30;border-radius:999px;padding:.12rem .42rem}
@@ -73,3 +76,12 @@ html.dm-commercial-v2 body #app #view-dashboard #dashboardSummary>.summary-card 
 html.dm-commercial-v2 body #app #view-dashboard #dashboardSummary>.summary-card .dm-kpi-arrow{width:1.4rem!important;height:1.4rem!important;min-width:1.4rem!important;min-height:1.4rem!important;max-width:1.4rem!important;max-height:1.4rem!important;padding:0!important;top:.65rem!important;right:.65rem!important;box-shadow:none!important}
 }
 @media screen and (max-width:360px){html.dm-commercial-v2.dm-cashier-role body #app #view-pos #dmOrderPanel .order-row{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Reserve the same symmetric horizontal clearance on both sides of Checkout.
+   Chat retains its own touch target at the right, even on 320px phones. */
+@media screen and (max-width:699px){
+html.dm-commercial-v2.dm-cashier-role body #app:has(#view-pos.active:not(.dm-checkout-open)) #chatFloatingLauncher{
+ right:15px!important;bottom:calc(var(--dm-phone-nav-height,4.5625rem) + env(safe-area-inset-bottom,0px) + .55rem)!important;width:52px!important;height:52px!important
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .unavailable{line-height:1.15!important}
+}

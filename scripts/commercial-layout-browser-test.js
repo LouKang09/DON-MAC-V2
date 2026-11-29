@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
 });
-const sizes=[[320,480],[320,640],[360,800],[390,844],[430,932],[699,900],[700,900],[768,1024],[1024,480],[1024,768],[1280,800],[1440,900],[1920,1080]];
+const sizes=[[320,480],[320,640],[360,760],[360,800],[390,844],[430,932],[699,900],[700,900],[768,1024],[1024,480],[1024,768],[1280,800],[1440,900],[1920,1080]];
 // Compare identical CSS viewport geometry with and without native Android exit.
 async function phase3Phone(page,width,height){
  const result=await page.evaluate(({width,height})=>{
@@ -34,15 +34,18 @@ async function phase3Phone(page,width,height){
    document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-pos'));
    document.querySelectorAll('.admin-only').forEach(el=>el.classList.add('hidden'));
    $('viewTitle').textContent='Welcome to Don Macchiatos POS';
-   $('catalogGrid').innerHTML=Array.from({length:10},(_,i)=>'<button class="product-card"><h4>Product '+i+'</h4><strong>₱99.00</strong></button>').join('');
+   $('categoryTabs').innerHTML=['Coffee','Non Coffee','Food','Add-ons','Promos','Packages'].map(name=>'<button class="tab category-tile"><span class="category-symbol">☕</span><strong>'+name+'</strong></button>').join('');
+   $('catalogGrid').innerHTML=Array.from({length:10},(_,i)=>'<button class="product-card" data-product="'+i+'"><div class="cat">Coffee</div><div class="product-art"><img src="/donmac-logo-hires.svg" alt=""></div><h4>'+(i===1?'Caramel Macchiato':'Product '+i)+'</h4><div class="price">₱99.00</div><span class="product-add-circle">+</span></button>').join('');
    const grid=$('catalogGrid'),cards=[...grid.children].map(rect),main=app.querySelector('main.main'),nav=$('mobileBottomNav');
    grid.scrollLeft=0;const before=grid.scrollLeft;grid.scrollLeft=grid.scrollWidth-grid.clientWidth;const after=grid.scrollLeft;grid.scrollLeft=0;
-   main.scrollTop=main.scrollHeight;const checkout=rect($('dmOpenCheckout')),navBox=rect(nav);main.scrollTop=0;
+   const search=$('searchBox'),pill=search.closest('.catalog-search-wrap');const plainPill=rect(pill);search.focus();const focusedPill=rect(pill),focusStyle=getComputedStyle(search),outerFocus=getComputedStyle(pill).boxShadow;const focus={plainPill,focusedPill,outline:focusStyle.outlineStyle,shadow:focusStyle.boxShadow,border:focusStyle.borderTopWidth,outerFocus};search.blur();
+   main.scrollTop=0;const initialCheckout=rect($('dmOpenCheckout')),initialGrid=rect(grid),navBox=rect(nav);main.scrollTop=main.scrollHeight;const checkout=rect($('dmOpenCheckout'));main.scrollTop=0;
+   const chat=$('chatFloatingLauncher');const chatStyle=getComputedStyle(chat);const chatLeft=innerWidth-parseFloat(chatStyle.right||'15')-52;
    const menuHidden=getComputedStyle($('dmOrderPanel')).display==='none',headerHidden=getComputedStyle(app.querySelector('.topbar')).display==='none';
    $('view-pos').classList.add('dm-checkout-open');
    const catalogHidden=getComputedStyle(grid).width==='auto'||grid.getBoundingClientRect().width===0;
    main.scrollTop=main.scrollHeight;const pay=rect($('payButton'));const back=rect($('dmBackToMenu'));const panel=rect($('dmOrderPanel'));main.scrollTop=0;$('view-pos').classList.remove('dm-checkout-open');
-   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,checkout,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
+   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,checkout,initialCheckout,initialGrid,chatLeft,focus,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
    const dialog=$('transactionDialog');
    $('transactionDetailBody').innerHTML='<details open class="transaction-section transaction-details"><summary>Inventory Impact</summary><div class="table-wrap"><table><tbody><tr>'+Array.from({length:9},(_,i)=>'<td>Movement column '+i+'</td>').join('')+'</tr></tbody></table></div></details>';
    dialog.showModal();const wrapper=dialog.querySelector('.table-wrap');
@@ -70,6 +73,15 @@ async function phase3Phone(page,width,height){
   assert(m.pos.headerHidden&&m.pos.menuHidden,'Menu hides topbar and order form');
   assert(m.pos.catalogHidden&&m.pos.panel.w>0&&m.pos.back.w>0,'Checkout is a separate full-width screen');
   assert(m.pos.checkout.w>0&&m.pos.checkout.bottom<=m.pos.nav.y+2,'Checkout button reachable above nav');
+  assert(Math.abs(m.pos.checkout.x+m.pos.checkout.w/2-width/2)<=3,'Checkout horizontally centered');
+  assert(m.pos.checkout.right<=width-67+1,'Checkout does not overlap the 52px right-side chat bubble');
+  assert.equal(m.pos.focus.outline,'none','Search input must not draw a second focus ring');
+  assert.equal(m.pos.focus.shadow,'none','No inner focus shadow');
+  assert.equal(m.pos.focus.border,'0px','No inner border');
+  assert.equal(m.pos.focus.plainPill.w,m.pos.focus.focusedPill.w,'Focus keeps pill width');
+  assert.equal(m.pos.focus.plainPill.h,m.pos.focus.focusedPill.h,'Focus keeps pill height');
+  assert.notEqual(m.pos.focus.outerFocus,'none','Accessible focus ring stays on the outer pill');
+  if(height>=760)assert(m.pos.initialCheckout.bottom<=m.pos.nav.y+2,'Full catalog and Checkout visible without scrolling on regular-height phones');
   assert(m.pos.pay.bottom<=m.pos.nav.y+2,'Pay button reachable above fixed nav');
   assert(m.detail.box.right<=width+2,'Detail dialog fits viewport');
   assert(m.detail.scrolled&&m.detail.scrollWidth>m.detail.clientWidth,'Inventory impact scrolls horizontally');
@@ -138,7 +150,7 @@ async function visualV2(page,width,height){
  });
  assert.equal(data.form,'rgb(9, 91, 61)','Brand green sign-in surface');
  assert.equal(data.title,'rgb(255, 255, 255)','Green sign-in title contrast');
- assert.equal(data.submit,'rgb(22, 133, 71)','Green sign-in button');
+ assert.equal(data.submit,data.form,'Sign-in matches the green Exit button surface');
  if(width<700)assert.equal(data.exit,'rgba(0, 0, 0, 0)','Native exit uses outlined pill');
  if(width===360||width===1440)await page.screenshot({path:'commercial-visual-review/login-'+width+'.png'});
  const dashboard=await page.evaluate(()=>{
