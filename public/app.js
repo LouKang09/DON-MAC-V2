@@ -1,7 +1,7 @@
 // Coffee POS v1.5.7 safe loader: core/login first, enhancements only after authentication.
 (() => {
   'use strict';
-  const VERSION = '1.6.61-cart-quantity-20261129';
+  const VERSION = '1.6.62-menu-warning-20261129';
   let enhancementsStarted = false;
 
   const loadScript = src => new Promise((resolve, reject) => {
@@ -222,7 +222,7 @@
   loadScript('/ui-utils.js')
     .then(() => loadScript('/pos-stock-limit-v20261114.js'))
     .then(() => loadScript('/franchise-unified-adapter.js?v=20261126-owner-receipt'))
-    .then(() => loadScript('/app-core.js?v=20261129-cart-quantity'))
+    .then(() => loadScript('/app-core.js?v=20261129-menu-warning'))
     .then(() => {
       watchForAuthenticatedApp();
       setTimeout(() => {

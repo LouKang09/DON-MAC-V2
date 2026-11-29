@@ -913,12 +913,36 @@
     return lines.join('\n');
   }
   function availabilityLabel(item){if(item.availabilityStatus==='recipe_required')return'RECIPE REQUIRED';if(item.availabilityStatus==='composition_required')return'COMPOSITION REQUIRED';if(item.availabilityStatus==='component_unavailable')return'COMPONENT UNAVAILABLE';if(!item.available)return'INSUFFICIENT INGREDIENT STOCK';if(item.stockWarnings?.length)return'LOW STOCK';return'';}
-  function availabilityWrap(card,item,decision=null){const tip=stockTooltip(item,decision);if(!tip)return card;const attr=esc(tip).replace(/\n/g,'&#10;');return`<div class="availability-hover" tabindex="0" data-availability-tip="${attr}">${card}<span class="availability-hint" aria-hidden="true">ⓘ</span></div>`;}
+  function availabilityWrap(card,item,decision=null,reason=''){
+    const tip=[reason,stockTooltip(item,decision)].filter(Boolean).join('\n');
+    if(!tip)return card;
+    const attr=esc(tip).replace(/\n/g,'&#10;');
+    return `<div class="availability-hover" tabindex="0" data-availability-tip="${attr}">${card}<button type="button" class="availability-hint dm-stock-warning" aria-label="View availability warning">!</button></div>`;
+  }
+  function menuPrice(available,price){
+    return `<div class="price${available?'':' dm-menu-unavailable'}">${available?peso(price):'Not Available'}</div>`;
+  }
   let availabilityTooltip=null;
   function ensureAvailabilityTooltip(){if(availabilityTooltip)return availabilityTooltip;availabilityTooltip=document.createElement('div');availabilityTooltip.className='availability-tooltip';availabilityTooltip.setAttribute('role','tooltip');document.body.appendChild(availabilityTooltip);return availabilityTooltip;}
   function showAvailabilityTooltip(el){const text=el?.dataset?.availabilityTip;if(!text)return;const tip=ensureAvailabilityTooltip();tip.textContent=text;tip.classList.add('show');const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;let left=r.left+(r.width-w)/2;left=Math.max(8,Math.min(left,window.innerWidth-w-8));let top=r.top-h-10;if(top<8)top=Math.min(window.innerHeight-h-8,r.bottom+10);tip.style.left=`${Math.round(left)}px`;tip.style.top=`${Math.round(Math.max(8,top))}px`;}
   function hideAvailabilityTooltip(){availabilityTooltip?.classList.remove('show');}
-  function bindAvailabilityTooltips(){document.querySelectorAll('#catalogGrid .availability-hover').forEach(el=>{el.addEventListener('mouseenter',()=>showAvailabilityTooltip(el));el.addEventListener('mouseleave',hideAvailabilityTooltip);el.addEventListener('focusin',()=>showAvailabilityTooltip(el));el.addEventListener('focusout',hideAvailabilityTooltip);});}
+  function bindAvailabilityTooltips(){
+    const phase=-(performance.now()%1600)+'ms';
+    $('catalogGrid').querySelectorAll('.availability-hover').forEach(el=>{
+      el.addEventListener('mouseenter',()=>showAvailabilityTooltip(el));
+      el.addEventListener('mouseleave',hideAvailabilityTooltip);
+      el.addEventListener('focusin',()=>showAvailabilityTooltip(el));
+      el.addEventListener('focusout',hideAvailabilityTooltip);
+      const warning=el.querySelector('.dm-stock-warning');
+      if(warning){
+        warning.style.setProperty('--dm-warning-phase',phase);
+        warning.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();showAvailabilityTooltip(el);});
+      }
+    });
+  }
+  document.addEventListener('pointerdown',event=>{
+    if(!event.target.closest?.('#catalogGrid .availability-hover'))hideAvailabilityTooltip();
+  });
   function productArt(p) {
     const src=p?.imageData;
     if(typeof src==='string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(src))
@@ -951,16 +975,18 @@
       html=items.map(p=>`<button class="product-card promo ${state.promoId===p.id?'selected':''}" data-promo="${p.id}"><div class="cat">PROMO · ${esc(p.inclusion)}</div><h4>${esc(p.name)}</h4><div class="price">${peso(p.price)}</div></button>`).join('');
       html+=(state.catalog.officePromos||[]).filter(p=>p.active&&p.status!=='ENDED'&&Date.parse(p.endsAt)>Date.now()&&(!q||normalize(p.buttonName).includes(q))).map(p=>{
         const started=Date.parse(p.startsAt)<=Date.now(),eligible=started&&p.eligible&&p.remaining>0;
-        const status=!started?'COMING SOON':eligible?'MAIN OFFICE · READY TO SELL':'MAIN OFFICE · INSUFFICIENT BRANCH STOCK';
-        return `<button class="product-card promo office-promo-button" data-office-promo="${esc(p.id)}" ${eligible&&!state.promoId?'':'disabled'}>${p.iconData?'<img class="office-promo-icon" src="'+esc(p.iconData)+'" alt="" loading="lazy" decoding="async">':''}<div class="cat">${esc(status)}</div><h4>${esc(p.buttonName)}</h4><div class="price">${peso(p.price)}</div><small data-office-countdown="${esc(p.endsAt)}" data-office-start="${esc(p.startsAt)}">Calculating countdown…</small>${!eligible?'<div class="unavailable">'+esc(p.reason||'Insufficient ingredients at this branch.')+'</div>':''}</button>`;
+        const status=!started?'COMING SOON':'MAIN OFFICE';
+        const enabled=eligible&&!state.promoId;
+        const card=`<button class="product-card promo office-promo-button" data-office-promo="${esc(p.id)}" ${enabled?'':'disabled'}>${p.iconData?'<img class="office-promo-icon" src="'+esc(p.iconData)+'" alt="" loading="lazy" decoding="async">':''}<div class="cat">${esc(status)}</div><h4>${esc(p.buttonName)}</h4>${menuPrice(enabled,p.price)}<small data-office-countdown="${esc(p.endsAt)}" data-office-start="${esc(p.startsAt)}">Calculating countdown…</small></button>`;
+        return enabled?card:availabilityWrap(card,null,null,!started?'Promotion has not started.':state.promoId?'Not allowed with another promotion.':p.reason||'Insufficient ingredients at this branch.');
       }).join('');
     }
-    else if(state.category==='Packages'){const items=state.catalog.packages.filter(p=>!q||normalize(p.name).includes(q));html=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'package',p.id),enabled=p.sellable&&p.available&&decision.ok&&!state.promoId;const label=state.promoId?'NOT ALLOWED WITH PROMO':stockLabel(p,decision);const card=`<button class="product-card package ${decision.low?.length?'low-warning':''}" data-package="${p.id}" ${enabled?'':'disabled'}><div class="cat">PACKAGE · ${p.itemCount} ITEM TYPE(S)</div><h4>${esc(p.name)}</h4><div class="price">${p.sellable?peso(p.price):'Not Available'}</div>${label?`<div class="unavailable ${enabled?'warning':''}">${esc(label)}</div>`:''}</button>`;return state.promoId?card:availabilityWrap(card,p,decision);}).join('');}
-    else if(state.category==='Add-ons'){const items=state.catalog.addOns.filter(a=>!q||normalize(a.name).includes(q));html=items.map(a=>`<button class="product-card" data-addon="${a.id}" ${state.promoId?'':'disabled'}><div class="cat">PROMO UPGRADE · NO COSTING</div><h4>${esc(a.name)}</h4><div class="price">${peso(a.price)}</div>${state.promoId?'':'<div class="unavailable">PROMO ONLY</div>'}</button>`).join('');}
+    else if(state.category==='Packages'){const items=state.catalog.packages.filter(p=>!q||normalize(p.name).includes(q));html=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'package',p.id),enabled=p.sellable&&p.available&&decision.ok&&!state.promoId;const label=state.promoId?'NOT ALLOWED WITH PROMO':stockLabel(p,decision)||(!p.sellable?'PACKAGE NOT AVAILABLE':'');const card=`<button class="product-card package ${decision.low?.length?'low-warning':''}" data-package="${p.id}" ${enabled?'':'disabled'}><div class="cat">PACKAGE · ${p.itemCount} ITEM TYPE(S)</div><h4>${esc(p.name)}</h4>${menuPrice(enabled,p.price)}</button>`;return availabilityWrap(card,p,decision,label);}).join('');}
+    else if(state.category==='Add-ons'){const items=state.catalog.addOns.filter(a=>!q||normalize(a.name).includes(q));html=items.map(a=>{const enabled=!!state.promoId;const card=`<button class="product-card" data-addon="${a.id}" ${enabled?'':'disabled'}><div class="cat">PROMO UPGRADE · NO COSTING</div><h4>${esc(a.name)}</h4>${menuPrice(enabled,a.price)}</button>`;return enabled?card:availabilityWrap(card,null,null,'PROMO ONLY — select a promotion before adding this item.');}).join('');}
     else{const currentCategory=activePosCategories().find(c=>c.name===state.category);
       const items=state.catalog.products.filter(p=>
         (currentCategory&&!currentCategory.builtin?(currentCategory.productIds||[]).includes(p.id):p.category===state.category)
-        &&(!q||normalize(p.name).includes(q)));html=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'product',p.id);const enabled=p.available&&decision.ok&&canAddProduct(p),label=stockLabel(p,decision);const card=`<button class="product-card ${decision.low?.length||p.stockWarnings?.length?'low-warning':''}" data-product="${p.id}" ${enabled?'':'disabled'}><div class="cat">${esc(p.category)}</div>${productArt(p)}<h4>${esc(p.name)}</h4><div class="price">${p.available?peso(p.price):'Not Available'}</div><span class="product-add-circle" aria-hidden="true">+</span>${label?`<div class="unavailable ${enabled?'warning':''}">${esc(label)}</div>`:''}</button>`;return availabilityWrap(card,p,decision);}).join('');}
+        &&(!q||normalize(p.name).includes(q)));html=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'product',p.id);const enabled=p.available&&decision.ok&&canAddProduct(p),label=stockLabel(p,decision)||(!canAddProduct(p)?'PROMO ITEM LIMIT REACHED':'');const card=`<button class="product-card ${decision.low?.length||p.stockWarnings?.length?'low-warning':''}" data-product="${p.id}" ${enabled?'':'disabled'}><div class="cat">${esc(p.category)}</div>${productArt(p)}<h4>${esc(p.name)}</h4>${menuPrice(enabled,p.price)}${enabled?'<span class="product-add-circle" aria-hidden="true">+</span>':''}</button>`;return availabilityWrap(card,p,decision,label);}).join('');}
     const menuScroll=$('catalogGrid').scrollLeft;
     $('catalogGrid').innerHTML=html||'<div class="empty-state"><div><b>No items found</b>Try another search.</div></div>';$('catalogGrid').querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>addItem('product',Number(b.dataset.product)));$('catalogGrid').querySelectorAll('[data-addon]').forEach(b=>b.onclick=()=>addItem('addon',Number(b.dataset.addon)));$('catalogGrid').querySelectorAll('[data-package]').forEach(b=>b.onclick=()=>addItem('package',Number(b.dataset.package)));$('catalogGrid').querySelectorAll('[data-promo]').forEach(b=>b.onclick=()=>selectPromo(Number(b.dataset.promo)));
     $('catalogGrid').querySelectorAll('[data-office-promo]').forEach(b=>b.onclick=()=>addItem('officePromo',b.dataset.officePromo));

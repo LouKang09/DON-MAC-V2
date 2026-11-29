@@ -157,3 +157,63 @@ html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOr
  border-radius:999px 0 0 999px!important;
 }
 }
+
+/* Identical card tracks across categories and stock states. The track size
+   follows the compact Coffee artwork slot, never the warning copy. */
+html.dm-commercial-v2 body #app #view-pos #catalogGrid .product-card .dm-menu-unavailable{
+ color:#bc2333!important;font-weight:800!important;opacity:1!important;
+}
+html.dm-commercial-v2 body #app #view-pos #catalogGrid .availability-hover{
+ position:relative!important;
+}
+html.dm-commercial-v2 body #app #view-pos #catalogGrid .availability-hover>.dm-stock-warning{
+ position:absolute!important;inset:.3rem .3rem auto auto!important;z-index:7!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;width:1.2rem!important;height:1.2rem!important;
+ min-width:1.2rem!important;min-height:1.2rem!important;max-width:1.2rem!important;max-height:1.2rem!important;
+ padding:0!important;margin:0!important;border:1.5px solid #bc2333!important;border-radius:999px!important;
+ background:#fff!important;color:#bc2333!important;font-size:.85rem!important;font-weight:900!important;line-height:1!important;
+ pointer-events:auto!important;cursor:pointer!important;animation:dmStockWarningPulse 1600ms ease-in-out var(--dm-warning-phase,0ms) infinite!important;
+}
+@keyframes dmStockWarningPulse{
+ 0%,100%{opacity:1}50%{opacity:.45}
+}
+@media (prefers-reduced-motion:reduce){
+ html.dm-commercial-v2 body #app #view-pos #catalogGrid .availability-hover>.dm-stock-warning{animation:none!important}
+}
+@media screen and (max-width:699px){
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid{
+ --dm-card-art-height:clamp(2.1rem,calc((100dvh - 28rem)/3),4.1rem);
+ --dm-card-height:calc(var(--dm-card-art-height) + 3.75rem);
+ grid-template-columns:none!important;grid-template-rows:repeat(3,var(--dm-card-height))!important;
+ grid-auto-flow:column!important;grid-auto-columns:calc((100% - .6rem)/3)!important;
+ align-items:stretch!important;align-content:start!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid :is(.availability-hover,.product-card){
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:var(--dm-card-height)!important;min-height:var(--dm-card-height)!important;max-height:var(--dm-card-height)!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card{
+ display:flex!important;flex-direction:column!important;gap:.1rem!important;overflow:hidden!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .product-art{
+ height:var(--dm-card-art-height)!important;min-height:var(--dm-card-art-height)!important;max-height:var(--dm-card-art-height)!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .cat{
+ flex:0 0 auto!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.1!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card h4{
+ display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+ line-height:1.1!important;min-height:2.2em!important;max-height:2.2em!important;overflow:hidden!important;margin:0!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .price{
+ margin-top:auto!important;flex:0 0 auto!important;white-space:nowrap!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .dm-menu-unavailable{
+ padding-right:0!important;font-size:clamp(.65rem,3vw,.8rem)!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card:disabled{opacity:1!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card:disabled :is(.product-art,.cat,h4){opacity:.55}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .office-promo-icon{max-height:var(--dm-card-art-height)!important;max-width:100%!important;object-fit:contain!important}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .office-promo-button small{font-size:.48rem!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
