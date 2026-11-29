@@ -37,6 +37,8 @@ async function phase3Phone(page,width,height){
    $('categoryTabs').innerHTML=['Coffee','Non Coffee','Food','Add-ons','Promos','Packages'].map(name=>'<button class="tab category-tile"><span class="category-symbol">☕</span><strong>'+name+'</strong></button>').join('');
    $('catalogGrid').innerHTML=Array.from({length:10},(_,i)=>'<button class="product-card" data-product="'+i+'"><div class="cat">Coffee</div><div class="product-art"><img src="/donmac-logo-hires.svg" alt=""></div><h4>'+(i===1?'Caramel Macchiato':'Product '+i)+'</h4><div class="price">₱99.00</div><span class="product-add-circle">+</span></button>').join('');
    const grid=$('catalogGrid'),cards=[...grid.children].map(rect),main=app.querySelector('main.main'),nav=$('mobileBottomNav');
+   const artwork=[...grid.querySelectorAll('.product-card')].map(card=>({slot:rect(card.querySelector('.product-art')),image:rect(card.querySelector('.product-art img')),label:rect(card.querySelector('.cat')),name:rect(card.querySelector('h4'))}));
+   const paginationAbsent=!document.querySelector('.dm-menu-pagination,#dmMenuPrev,#dmMenuNext,#dmMenuPage');
    grid.scrollLeft=0;const before=grid.scrollLeft;grid.scrollLeft=grid.scrollWidth-grid.clientWidth;const after=grid.scrollLeft;grid.scrollLeft=0;
    const search=$('searchBox'),pill=search.closest('.catalog-search-wrap');const plainPill=rect(pill);search.focus();const focusedPill=rect(pill),focusStyle=getComputedStyle(search),outerFocus=getComputedStyle(pill).boxShadow;const focus={plainPill,focusedPill,outline:focusStyle.outlineStyle,shadow:focusStyle.boxShadow,border:focusStyle.borderTopWidth,outerFocus};search.blur();
    main.scrollTop=0;const initialCheckout=rect($('dmOpenCheckout')),initialGrid=rect(grid),navBox=rect(nav);main.scrollTop=main.scrollHeight;const checkout=rect($('dmOpenCheckout'));main.scrollTop=0;
@@ -45,7 +47,7 @@ async function phase3Phone(page,width,height){
    $('view-pos').classList.add('dm-checkout-open');
    const catalogHidden=getComputedStyle(grid).width==='auto'||grid.getBoundingClientRect().width===0;
    main.scrollTop=main.scrollHeight;const pay=rect($('payButton'));const back=rect($('dmBackToMenu'));const panel=rect($('dmOrderPanel'));main.scrollTop=0;$('view-pos').classList.remove('dm-checkout-open');
-   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,checkout,initialCheckout,initialGrid,chatLeft,focus,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
+   const pos={main:rect(main),grid:rect(grid),cards,artwork,paginationAbsent,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,checkout,initialCheckout,initialGrid,chatLeft,focus,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
    const dialog=$('transactionDialog');
    $('transactionDetailBody').innerHTML='<details open class="transaction-section transaction-details"><summary>Inventory Impact</summary><div class="table-wrap"><table><tbody><tr>'+Array.from({length:9},(_,i)=>'<td>Movement column '+i+'</td>').join('')+'</tr></tbody></table></div></details>';
    dialog.showModal();const wrapper=dialog.querySelector('.table-wrap');
@@ -68,6 +70,13 @@ async function phase3Phone(page,width,height){
   assert(m.pos.scrolled&&m.pos.scrollWidth>m.pos.clientWidth,'Product catalog can scroll horizontally');
   const rows=[...new Set(m.pos.cards.map(c=>Math.round(c.y)))];
   assert.equal(rows.length,3,'Catalog uses three rows');
+  assert(m.pos.paginationAbsent,'No left/right arrow controls in DOM');
+  for(const {slot,image,label,name} of m.pos.artwork){
+   assert(image.w>0&&image.h>0,'Product image remains visible');
+   assert(image.right<=slot.right+.5&&image.x>=slot.x-.5&&image.bottom<=slot.bottom+.5,'Artwork contained inside its own slot');
+   assert(image.bottom<=Math.min(label.y,name.y)+.5,'Artwork never overlaps category or product name');
+   assert(image.x+image.w/2>=slot.x+slot.w/2,'Artwork slightly right aligned');
+  }
   assert(m.pos.cards[8].right<=m.pos.grid.right+2,'Nine products fit in the first three columns');
   assert(m.pos.cards[9].right>m.pos.grid.right,'Additional columns scroll beyond first nine');
   assert(m.pos.headerHidden&&m.pos.menuHidden,'Menu hides topbar and order form');
