@@ -249,3 +249,46 @@ html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOr
  align-self:center!important;flex:0 0 2.85rem!important;margin:0 auto 1rem!important;
 }
 }
+
+/* Checkout controls use the same green as Add Items and the POS brand. */
+@media screen and (max-width:699px){
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #dmBackToMenu,
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #clearCart,
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #dmAddItems{
+ background:#095b3d!important;color:#fff!important;border:1px solid #095b3d!important;
+ border-radius:999px!important;box-sizing:border-box!important;display:inline-flex!important;
+ align-items:center!important;justify-content:center!important;gap:.3rem!important;
+ font-size:.75rem!important;font-weight:800!important;line-height:1.15!important;
+ height:2.65rem!important;min-height:2.65rem!important;max-height:2.65rem!important;
+ padding:0 .7rem!important;white-space:nowrap!important;box-shadow:none!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #dmBackToMenu svg{
+ color:#fff!important;stroke:currentColor!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #clearCart,
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #dmAddItems{
+ width:5.65rem!important;min-width:5.65rem!important;max-width:5.65rem!important;flex:0 0 5.65rem!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #clearCart:disabled{
+ opacity:.55!important;cursor:not-allowed!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #posDailyCount{
+ background:#095b3d!important;color:#fff!important;border:1px solid #095b3d!important;
+ border-radius:999px!important;display:inline-flex!important;align-items:center!important;
+ padding:.35rem .65rem!important;font-weight:800!important;line-height:1.15!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel .order-type-switch{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.22rem!important;
+ padding:.2rem!important;background:#e6f3e9!important;border:1px solid #cfe2d7!important;border-radius:.75rem!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel .order-type-switch button[data-order-type]{
+ background:#e6f3e9!important;color:#095b3d!important;border:1px solid #b9d5c4!important;
+ border-radius:.6rem!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;
+ min-height:2.55rem!important;padding:.3rem .12rem!important;font-size:clamp(.61rem,2.9vw,.75rem)!important;
+ font-weight:800!important;line-height:1.15!important;box-shadow:none!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel .order-type-switch button[data-order-type]:is(.active,[aria-pressed="true"]){
+ background:#095b3d!important;color:#fff!important;border-color:#095b3d!important;
+ box-shadow:0 1px 3px #095b3d25!important;
+}
+}
