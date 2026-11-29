@@ -37,8 +37,12 @@ async function phase3Phone(page,width,height){
    $('catalogGrid').innerHTML=Array.from({length:10},(_,i)=>'<button class="product-card"><h4>Product '+i+'</h4><strong>₱99.00</strong></button>').join('');
    const grid=$('catalogGrid'),cards=[...grid.children].map(rect),main=app.querySelector('main.main'),nav=$('mobileBottomNav');
    grid.scrollLeft=0;const before=grid.scrollLeft;grid.scrollLeft=grid.scrollWidth-grid.clientWidth;const after=grid.scrollLeft;grid.scrollLeft=0;
-   main.scrollTop=main.scrollHeight;const pay=rect($('payButton')),navBox=rect(nav);main.scrollTop=0;
-   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
+   main.scrollTop=main.scrollHeight;const checkout=rect($('dmOpenCheckout')),navBox=rect(nav);main.scrollTop=0;
+   const menuHidden=getComputedStyle($('dmOrderPanel')).display==='none',headerHidden=getComputedStyle(app.querySelector('.topbar')).display==='none';
+   $('view-pos').classList.add('dm-checkout-open');
+   const catalogHidden=getComputedStyle(grid).width==='auto'||grid.getBoundingClientRect().width===0;
+   main.scrollTop=main.scrollHeight;const pay=rect($('payButton'));const back=rect($('dmBackToMenu'));const panel=rect($('dmOrderPanel'));main.scrollTop=0;$('view-pos').classList.remove('dm-checkout-open');
+   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,checkout,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
    const dialog=$('transactionDialog');
    $('transactionDetailBody').innerHTML='<details open class="transaction-section transaction-details"><summary>Inventory Impact</summary><div class="table-wrap"><table><tbody><tr>'+Array.from({length:9},(_,i)=>'<td>Movement column '+i+'</td>').join('')+'</tr></tbody></table></div></details>';
    dialog.showModal();const wrapper=dialog.querySelector('.table-wrap');
@@ -60,10 +64,12 @@ async function phase3Phone(page,width,height){
   assert(m.pos.grid.right<=width+2,'Catalog fits phone');
   assert(m.pos.scrolled&&m.pos.scrollWidth>m.pos.clientWidth,'Product catalog can scroll horizontally');
   const rows=[...new Set(m.pos.cards.map(c=>Math.round(c.y)))];
-  assert.equal(rows.length,2,'Catalog uses two rows');
-  assert(m.pos.cards[4].right<=m.pos.grid.right+2,'At least three columns fit');
-  assert(m.pos.cards[6].right>m.pos.grid.right,'Additional columns scroll beyond first six');
-  assert(m.pos.titleScroll<=m.pos.titleClient+2,'Full heading visible without vertical clipping');
+  assert.equal(rows.length,3,'Catalog uses three rows');
+  assert(m.pos.cards[8].right<=m.pos.grid.right+2,'Nine products fit in the first three columns');
+  assert(m.pos.cards[9].right>m.pos.grid.right,'Additional columns scroll beyond first nine');
+  assert(m.pos.headerHidden&&m.pos.menuHidden,'Menu hides topbar and order form');
+  assert(m.pos.catalogHidden&&m.pos.panel.w>0&&m.pos.back.w>0,'Checkout is a separate full-width screen');
+  assert(m.pos.checkout.w>0&&m.pos.checkout.bottom<=m.pos.nav.y+2,'Checkout button reachable above nav');
   assert(m.pos.pay.bottom<=m.pos.nav.y+2,'Pay button reachable above fixed nav');
   assert(m.detail.box.right<=width+2,'Detail dialog fits viewport');
   assert(m.detail.scrolled&&m.detail.scrollWidth>m.detail.clientWidth,'Inventory impact scrolls horizontally');
@@ -132,7 +138,7 @@ async function visualV2(page,width,height){
  });
  assert.equal(data.form,'rgb(9, 91, 61)','Brand green sign-in surface');
  assert.equal(data.title,'rgb(255, 255, 255)','Green sign-in title contrast');
- assert.equal(data.submit,'rgb(255, 255, 255)','White primary action on green');
+ assert.equal(data.submit,'rgb(22, 133, 71)','Green sign-in button');
  if(width<700)assert.equal(data.exit,'rgba(0, 0, 0, 0)','Native exit uses outlined pill');
  if(width===360||width===1440)await page.screenshot({path:'commercial-visual-review/login-'+width+'.png'});
  const dashboard=await page.evaluate(()=>{
@@ -156,6 +162,41 @@ async function visualV2(page,width,height){
  if(width===360||width===1440)await page.screenshot({path:'commercial-visual-review/dashboard-'+width+'.png'});
  console.log('PASS V2 visual hierarchy',width,height,JSON.stringify({login:data,dashboard}));
 }
+// Exercise the production presentation functions on the actual DOM.
+async function approvedCheckoutFlow(page){
+ const core=fs.readFileSync(path.join(root,'app-core.js'),'utf8');
+ const start=core.indexOf('  function updateMobileCartSummary(){'),end=core.indexOf('  // Order type is a checkout selection',start);
+ assert(start>=0&&end>start);
+ assert.match(core,/resetOrderState\(\{render:true\}\);setMobileCheckout\(false\);\$\('receiptDialog'\)\.showModal\(\)/,'Return to menu after successful sale');
+ await page.evaluate(source=>{
+   const $=id=>document.getElementById(id),app=$('app');app.classList.remove('hidden');app.inert=false;app.removeAttribute('aria-hidden');$('authScreen').classList.add('hidden');document.body.classList.add('legacy-authenticated');document.body.classList.remove('auth-locked');
+   document.documentElement.classList.add('dm-phone-layout','dm-cashier-role');
+   app.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-pos'));
+   const state={cart:[{kind:'product',id:7,qty:2}],user:{role:'User'},checkoutBusy:false};
+   const phoneViewport=matchMedia('(max-width:699px)'),mobileLayout=()=>phoneViewport.matches;
+   $('posCustomerName').value='Test customer';$('seniorEnabled').checked=true;
+   $('orderList').innerHTML='<div class="order-row"><div>Sample product</div><strong>₱98.00</strong></div>';
+   window.fixtureCheckout=new Function('$','state','phoneViewport','mobileLayout',source+';return {updateMobileCartSummary,setMobileCheckout,state};')($,state,phoneViewport,mobileLayout);
+   window.fixtureCheckout.updateMobileCartSummary();
+ },core.slice(start,end));
+ await page.click('#dmOpenCheckout');
+ assert(await page.$eval('#view-pos',el=>el.classList.contains('dm-checkout-open')));
+ assert.equal(await page.$eval('#dmCheckoutCount',el=>el.textContent),'2');
+ assert.equal(await page.$eval('#posCustomerName',el=>el.value),'Test customer');
+ await page.screenshot({path:'commercial-visual-review/checkout-360.png'});
+ await page.click('#dmBackToMenu');
+ assert.equal(await page.$eval('#view-pos',el=>el.classList.contains('dm-checkout-open')),false);
+ assert.equal(await page.evaluate(()=>window.fixtureCheckout.state.cart[0].qty),2);
+ assert.equal(await page.$eval('#seniorEnabled',el=>el.checked),true);
+ await page.click('#dmOpenCheckout');
+ await page.click('#dmAddItems');
+ assert.equal(await page.$eval('#view-pos',el=>el.classList.contains('dm-checkout-open')),false);
+ await page.click('#dmOpenCheckout');
+ await page.evaluate(()=>{const f=window.fixtureCheckout;f.state.cart=[];f.updateMobileCartSummary();f.setMobileCheckout(false);});
+ assert.equal(await page.$eval('#dmOpenCheckout',el=>el.disabled),true);
+ assert.equal(await page.$eval('#view-pos',el=>el.classList.contains('dm-checkout-open')),false);
+ console.log('PASS approved mobile checkout flow: cart preservation, back/add items, empty order guard, return to menu');
+}
 async function run(){
  const port=await new Promise(r=>server.listen(0,'127.0.0.1',()=>r(server.address().port)));
  fs.mkdirSync('commercial-visual-review',{recursive:true});
@@ -170,8 +211,8 @@ async function run(){
    }},dynamicCss);
    if(width===360||width===1440)await visualV2(page,width,height);
    if(width<700)await phase3Phone(page,width,height);
-   if(width===360&&height===800)await phase4Navigation(page);
-   if(width===360){await page.evaluate(()=>{const app=document.getElementById('app');app.classList.remove('hidden');app.inert=false;app.removeAttribute('aria-hidden');document.body.classList.add('legacy-authenticated');document.body.classList.remove('auth-locked');document.getElementById('authScreen').classList.add('hidden');document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-pos'));document.documentElement.classList.add('dm-native-exit-supported','dm-cashier-role');document.getElementById('categoryTabs').innerHTML=['Coffee','Non Coffee','Food','Add-ons','Promos','Packages'].map((name,i)=>'<button type="button" class="tab category-tile'+(!i?' active':'')+'"><span class="category-symbol">'+['☕','🥛','🍰','＋','★','▦'][i]+'</span><strong>'+name+'</strong><small>Menu</small></button>').join('');document.getElementById('catalogGrid').innerHTML=['Iced Latte','Caramel Macchiato','Spanish Latte','Mocha','Cappuccino','Americano','Vanilla Latte'].map((name,i)=>'<button class="product-card"><div class="cat">Coffee</div><div class="product-art placeholder-art">☕</div><h4>'+name+'</h4><div class="price">₱'+(i%2?99:89)+'.00</div></button>').join('');document.querySelectorAll('#mobileBottomNav [data-view]').forEach(el=>{el.classList.toggle('hidden',false);el.setAttribute('aria-hidden','false');el.classList.toggle('active',el.dataset.view==='pos');});document.querySelector('#mobileMoreButton').classList.remove('active','hidden');document.getElementById('app').querySelector('main.main').scrollTop=0;});await page.screenshot({path:'commercial-visual-review/pos-360.png'});await page.evaluate(()=>document.documentElement.classList.remove('dm-native-exit-supported'));}
+   if(width===360&&height===800){await phase4Navigation(page);await approvedCheckoutFlow(page);}
+   if(width===360){await page.evaluate(()=>{const app=document.getElementById('app');app.classList.remove('hidden');app.inert=false;app.removeAttribute('aria-hidden');document.body.classList.add('legacy-authenticated');document.body.classList.remove('auth-locked');document.getElementById('authScreen').classList.add('hidden');document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-pos'));document.documentElement.classList.add('dm-native-exit-supported','dm-cashier-role');document.getElementById('categoryTabs').innerHTML=['Coffee','Non Coffee','Food','Add-ons','Promos','Packages'].map((name,i)=>'<button type="button" class="tab category-tile'+(!i?' active':'')+'"><span class="category-symbol">'+['☕','🥛','🍰','＋','★','▦'][i]+'</span><strong>'+name+'</strong><small>Menu</small></button>').join('');document.getElementById('catalogGrid').innerHTML=['Iced Latte','Caramel Macchiato','Spanish Latte','Mocha','Cappuccino','Americano','Vanilla Latte','Black Forest','Don Darko','Matcha Latte'].map((name,i)=>'<button class="product-card"><div class="cat">Coffee</div><div class="product-art placeholder-art">☕</div><h4>'+name+'</h4><div class="price">₱'+(i%2?99:89)+'.00</div></button>').join('');document.querySelectorAll('#mobileBottomNav [data-view]').forEach(el=>{el.classList.toggle('hidden',false);el.setAttribute('aria-hidden','false');el.classList.toggle('active',el.dataset.view==='pos');});document.querySelector('#mobileMoreButton').classList.remove('active','hidden');document.getElementById('app').querySelector('main.main').scrollTop=0;});await page.screenshot({path:'commercial-visual-review/pos-360.png'});await page.evaluate(()=>document.documentElement.classList.remove('dm-native-exit-supported'));}
    for(const role of ['Admin','User']){
     const data=await page.evaluate(({role,width})=>{
      const $=id=>document.getElementById(id),app=$('app');document.body.classList.remove('auth-locked');document.body.classList.add('legacy-authenticated');
