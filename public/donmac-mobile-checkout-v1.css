@@ -292,3 +292,26 @@ html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOr
  box-shadow:0 1px 3px #095b3d25!important;
 }
 }
+
+/* Keep a 3-column by 3-row shelf. Explicit placement preserves row-major
+   reading order on each horizontally swipeable group of nine. */
+@media screen and (max-width:699px){
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid{
+ grid-template-columns:repeat(3,calc((100% - .6rem)/3))!important;
+ grid-auto-columns:calc((100% - .6rem)/3)!important;
+ grid-template-rows:repeat(3,var(--dm-card-height))!important;
+ grid-auto-flow:column!important;
+ scroll-snap-type:x proximity!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid>:is(.product-card,.availability-hover,.dm-selected-menu-card){
+ grid-row:var(--dm-menu-row,auto)!important;
+ grid-column:var(--dm-menu-column,auto)!important;
+ scroll-snap-align:none!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid>.dm-menu-page-start{
+ scroll-snap-align:start!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid>.empty-state{
+ grid-row:1/-1!important;grid-column:1/4!important;
+}
+}

@@ -1047,6 +1047,18 @@
     if(!menuGrid.contains(event.target)){clearMenuHold();setMenuDelete();suppressMenuClick=false;}
   },true);
   menuGrid.addEventListener('scroll',()=>{clearMenuHold();setMenuDelete();},{passive:true});
+  // Fill each swipeable 3x3 shelf in reading order, not down columns.
+  function positionMenuCards(){
+    let index=0;
+    for(const child of menuGrid.children){
+      if(!child.matches('.product-card,.availability-hover,.dm-selected-menu-card'))continue;
+      const slot=index%9,page=Math.floor(index/9);
+      child.style.setProperty('--dm-menu-row',String(Math.floor(slot/3)+1));
+      child.style.setProperty('--dm-menu-column',String(page*3+slot%3+1));
+      child.classList.toggle('dm-menu-page-start',slot===0);
+      index++;
+    }
+  }
   function renderCatalog(){
     if(!state.catalog)return;clearMenuHold();hideAvailabilityTooltip();const q=normalize(state.query);let html='';
     if(state.category==='Promos'){
@@ -1062,14 +1074,17 @@
     }
     else if(state.category==='Packages'){const items=state.catalog.packages.filter(p=>!q||normalize(p.name).includes(q));html=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'package',p.id),enabled=p.sellable&&p.available&&decision.ok&&!state.promoId;const label=state.promoId?'NOT ALLOWED WITH PROMO':stockLabel(p,decision)||(!p.sellable?'PACKAGE NOT AVAILABLE':'');const card=`<button class="product-card package ${decision.low?.length?'low-warning':''}" data-package="${p.id}" ${enabled?'':'disabled'}><div class="cat">PACKAGE · ${p.itemCount} ITEM TYPE(S)</div><h4>${esc(p.name)}</h4>${menuPrice(enabled,p.price)}</button>`;return availabilityWrap(card,p,decision,label);}).join('');}
     else if(state.category==='Add-ons'){const items=state.catalog.addOns.filter(a=>!q||normalize(a.name).includes(q));html=items.map(a=>{const enabled=!!state.promoId;const card=`<button class="product-card" data-addon="${a.id}" ${enabled?'':'disabled'}><div class="cat">PROMO UPGRADE · NO COSTING</div><h4>${esc(a.name)}</h4>${menuPrice(enabled,a.price)}</button>`;return enabled?card:availabilityWrap(card,null,null,'PROMO ONLY — select a promotion before adding this item.');}).join('');}
-    else{const currentCategory=activePosCategories().find(c=>c.name===state.category);
-      const items=state.catalog.products.filter(p=>
-        (currentCategory&&!currentCategory.builtin?(currentCategory.productIds||[]).includes(p.id):p.category===state.category)
-        &&(!q||normalize(p.name).includes(q)));html=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'product',p.id);const enabled=p.available&&decision.ok&&canAddProduct(p),label=stockLabel(p,decision)||(!canAddProduct(p)?'PROMO ITEM LIMIT REACHED':'');const card=`<button class="product-card ${decision.low?.length||p.stockWarnings?.length?'low-warning':''}" data-product="${p.id}" ${enabled?'':'disabled'}><div class="cat">${esc(p.category)}</div>${productArt(p)}<h4>${esc(p.name)}</h4>${menuPrice(enabled,p.price)}${enabled?'<span class="product-add-circle" aria-hidden="true">+</span>':''}</button>`;return availabilityWrap(card,p,decision,label);}).join('');}
+    if(q||!['Promos','Packages','Add-ons'].includes(state.category)){
+      const currentCategory=activePosCategories().find(c=>c.name===state.category);
+      const items=state.catalog.products.filter(p=>q
+        ? ['COFFEE','NON COFFEE','FOOD'].includes(normalize(p.category))&&normalize(p.name).includes(q)
+        : (currentCategory&&!currentCategory.builtin?(currentCategory.productIds||[]).includes(p.id):p.category===state.category));
+      html+=items.map(p=>{const decision=stockPlanner.lowFor(state.catalog,state.cart,'product',p.id);const enabled=p.available&&decision.ok&&canAddProduct(p),label=stockLabel(p,decision)||(!canAddProduct(p)?'PROMO ITEM LIMIT REACHED':'');const card=`<button class="product-card ${decision.low?.length||p.stockWarnings?.length?'low-warning':''}" data-product="${p.id}" ${enabled?'':'disabled'}><div class="cat">${esc(p.category)}</div>${productArt(p)}<h4>${esc(p.name)}</h4>${menuPrice(enabled,p.price)}${enabled?'<span class="product-add-circle" aria-hidden="true">+</span>':''}</button>`;return availabilityWrap(card,p,decision,label);}).join('');}
     const menuScroll=$('catalogGrid').scrollLeft;
     $('catalogGrid').innerHTML=html||'<div class="empty-state"><div><b>No items found</b>Try another search.</div></div>';$('catalogGrid').querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>addItem('product',Number(b.dataset.product)));$('catalogGrid').querySelectorAll('[data-addon]').forEach(b=>b.onclick=()=>addItem('addon',Number(b.dataset.addon)));$('catalogGrid').querySelectorAll('[data-package]').forEach(b=>b.onclick=()=>addItem('package',Number(b.dataset.package)));$('catalogGrid').querySelectorAll('[data-promo]').forEach(b=>b.onclick=()=>selectPromo(Number(b.dataset.promo)));
     $('catalogGrid').querySelectorAll('[data-office-promo]').forEach(b=>b.onclick=()=>addItem('officePromo',b.dataset.officePromo));
     renderMenuQuantityBadges();
+    positionMenuCards();
     $('catalogGrid').scrollLeft=menuScroll;
     refreshOfficePromoCountdown();bindAvailabilityTooltips();
   }
