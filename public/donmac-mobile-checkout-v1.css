@@ -217,3 +217,35 @@ html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .product-card .office-promo-icon{max-height:var(--dm-card-art-height)!important;max-width:100%!important;object-fit:contain!important}
 html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .office-promo-button small{font-size:.48rem!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
+
+/* Selected items expose a separate, accessible delete action on long press.
+   The overlay is a sibling of the product button, not a nested button. */
+#app #view-pos #catalogGrid .dm-selected-menu-card{
+ position:relative!important;min-width:0!important;width:100%!important;height:100%!important;
+ -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+}
+#app #view-pos #catalogGrid .dm-selected-menu-card>.product-card:disabled{pointer-events:none!important}
+#app #view-pos #catalogGrid .dm-selected-menu-card>.dm-menu-remove{
+ position:absolute!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;
+ z-index:9!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:2.4rem!important;height:2.4rem!important;min-width:2.4rem!important;min-height:2.4rem!important;
+ border:2px solid #fff!important;border-radius:50%!important;background:#bc2333!important;color:#fff!important;
+ box-shadow:0 2px 10px #0003!important;padding:0!important;margin:0!important;cursor:pointer;
+}
+#app #view-pos #catalogGrid .dm-selected-menu-card>.dm-menu-remove[hidden]{display:none!important}
+#app #view-pos #catalogGrid .dm-menu-remove svg{width:1.2rem;height:1.2rem;pointer-events:none}
+@media screen and (max-width:699px){
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #catalogGrid .dm-selected-menu-card{
+ box-sizing:border-box!important;height:var(--dm-card-height)!important;min-height:var(--dm-card-height)!important;max-height:var(--dm-card-height)!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos #dmOpenCheckout,
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #payButton{
+ box-sizing:border-box!important;width:min(100%,calc(100vw - 150px))!important;
+ min-width:0!important;max-width:100%!important;height:2.85rem!important;min-height:2.85rem!important;max-height:2.85rem!important;
+ border-radius:999px!important;font-size:clamp(.78rem,3.9vw,1rem)!important;font-weight:800!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;padding:.45rem .5rem!important;
+}
+html.dm-commercial-v2.dm-cashier-role body #app #view-pos.dm-checkout-open #dmOrderPanel #payButton{
+ align-self:center!important;flex:0 0 2.85rem!important;margin:0 auto 1rem!important;
+}
+}

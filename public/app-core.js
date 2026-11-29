@@ -950,26 +950,105 @@
     const glyph=p?.category==='Food'?'🍰':p?.category==='Non Coffee'?'🥛':'☕';
     return `<div class="product-art placeholder-art" aria-hidden="true">${glyph}</div>`;
   }
-  function renderMenuQuantityBadges(){
-    const kinds={product:'product',package:'package',addon:'addon',officePromo:'office-promo'};
-    $('catalogGrid').querySelectorAll('.product-card').forEach(card=>{
-      let qty=0;
-      for(const [kind,attribute] of Object.entries(kinds)){
-        const id=card.getAttribute('data-'+attribute);
-        if(id!==null){qty=cartItem(kind,kind==='officePromo'?id:Number(id))?.qty||0;break;}
-      }
-      if(card.hasAttribute('data-promo'))qty=state.promoId===Number(card.getAttribute('data-promo'))?1:0;
-      if(qty>0){
-        const badge=document.createElement('span');
-        badge.className='dm-menu-quantity-badge';
-        badge.textContent=String(qty);
-        badge.setAttribute('aria-label',qty+' selected');
-        card.prepend(badge);
-      }
+  // Long press is separate from the normal add-to-cart click and swipe gesture.
+  const menuGrid=$('catalogGrid');
+  let menuHold=null,menuDeleteKey='',suppressMenuClick=false;
+  function clearMenuHold(){
+    if(menuHold){clearTimeout(menuHold.timer);menuHold=null;}
+  }
+  function setMenuDelete(key=''){
+    menuDeleteKey=key;
+    menuGrid.querySelectorAll('.dm-selected-menu-card').forEach(w=>{
+      const remove=w.querySelector('.dm-menu-remove');
+      if(remove)remove.hidden=w.dataset.menuDeleteKey!==key;
     });
   }
+  function renderMenuQuantityBadges(){
+    const kinds={product:'product',package:'package',addon:'addon',officePromo:'office-promo'};
+    let restored=false;
+    menuGrid.querySelectorAll('.product-card').forEach(card=>{
+      let qty=0,selectedKind='',selectedId=null;
+      for(const [kind,attribute] of Object.entries(kinds)){
+        const id=card.getAttribute('data-'+attribute);
+        if(id!==null){selectedKind=kind;selectedId=kind==='officePromo'?id:Number(id);qty=cartItem(kind,selectedId)?.qty||0;break;}
+      }
+      if(card.hasAttribute('data-promo')){
+        selectedKind='promo';selectedId=Number(card.getAttribute('data-promo'));
+        qty=state.promoId===selectedId?1:0;
+      }
+      if(qty<=0)return;
+      const badge=document.createElement('span');
+      badge.className='dm-menu-quantity-badge';
+      badge.textContent=String(qty);
+      badge.setAttribute('aria-label',qty+' selected');
+      card.prepend(badge);
+      let wrap=card.closest('.availability-hover');
+      if(!wrap){
+        wrap=document.createElement('div');
+        card.before(wrap);wrap.appendChild(card);
+      }
+      wrap.classList.add('dm-selected-menu-card');
+      wrap.dataset.menuDeleteKey=selectedKind+':'+selectedId;
+      const remove=document.createElement('button');
+      remove.type='button';remove.className='dm-menu-remove';
+      remove.setAttribute('aria-label','Delete '+(card.querySelector('h4')?.textContent||'item')+' from order');
+      remove.title='Delete item';
+      remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>';
+      remove.hidden=wrap.dataset.menuDeleteKey!==menuDeleteKey;
+      if(!remove.hidden)restored=true;
+      remove.addEventListener('click',async event=>{
+        event.stopPropagation();
+        setMenuDelete();
+        if(selectedKind==='promo'){
+          if(state.promoId===selectedId&&await window.donmacPrompt.confirm('Remove this promotion and clear its order items?',{title:'Remove Promotion',confirmText:'Yes, Delete',cancelText:'No',variant:'danger'})&&state.promoId===selectedId)cancelPromo();
+        }else await requestCartRemoval(selectedKind,selectedId);
+      });
+      wrap.appendChild(remove);
+    });
+    if(!restored)menuDeleteKey='';
+  }
+  menuGrid.addEventListener('pointerdown',event=>{
+    clearMenuHold();suppressMenuClick=false;
+    if(event.target.closest('.dm-menu-remove'))return;
+    setMenuDelete();
+    if(event.target.closest('.availability-hint')||!event.isPrimary||event.button!==0)return;
+    const wrap=event.target.closest('.dm-selected-menu-card');
+    if(!wrap)return;
+    const hold={id:event.pointerId,x:event.clientX,y:event.clientY,wrap,timer:null};
+    menuHold=hold;
+    hold.timer=setTimeout(()=>{
+      if(menuHold!==hold||!wrap.isConnected)return;
+      suppressMenuClick=true;
+      hideAvailabilityTooltip();
+      setMenuDelete(wrap.dataset.menuDeleteKey);
+    },500);
+  },true);
+  window.addEventListener('pointermove',event=>{
+    if(menuHold?.id===event.pointerId&&Math.hypot(event.clientX-menuHold.x,event.clientY-menuHold.y)>10)clearMenuHold();
+  },{passive:true});
+  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{
+    if(menuHold?.id===event.pointerId)clearMenuHold();
+    if(type==='pointercancel')setMenuDelete();
+  },{passive:true});
+  menuGrid.addEventListener('click',event=>{
+    if(suppressMenuClick){event.preventDefault();event.stopImmediatePropagation();suppressMenuClick=false;}
+  },true);
+  menuGrid.addEventListener('contextmenu',event=>{
+    if(event.target.closest('.dm-selected-menu-card'))event.preventDefault();
+  });
+  menuGrid.addEventListener('keydown',event=>{
+    const wrap=event.target.closest('.dm-selected-menu-card');
+    if(wrap&&(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){
+      event.preventDefault();setMenuDelete(wrap.dataset.menuDeleteKey);wrap.querySelector('.dm-menu-remove')?.focus();
+    }
+    if(event.key==='Escape')setMenuDelete();
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(!menuGrid.contains(event.target)){clearMenuHold();setMenuDelete();suppressMenuClick=false;}
+  },true);
+  menuGrid.addEventListener('scroll',()=>{clearMenuHold();setMenuDelete();},{passive:true});
   function renderCatalog(){
-    if(!state.catalog)return;hideAvailabilityTooltip();const q=normalize(state.query);let html='';
+    if(!state.catalog)return;clearMenuHold();hideAvailabilityTooltip();const q=normalize(state.query);let html='';
     if(state.category==='Promos'){
       const items=state.catalog.promos.filter(p=>!q||normalize(p.name).includes(q));
       html=items.map(p=>`<button class="product-card promo ${state.promoId===p.id?'selected':''}" data-promo="${p.id}"><div class="cat">PROMO · ${esc(p.inclusion)}</div><h4>${esc(p.name)}</h4><div class="price">${peso(p.price)}</div></button>`).join('');
@@ -1120,6 +1199,7 @@
   }
   function setMobileCheckout(open,{scroll=true}={}){
     const view=$('view-pos');
+    if(open){clearMenuHold();setMenuDelete();}
     if(open&&(!mobileLayout()||state.user?.role!=='User'||!state.cart.length||state.checkoutBusy))return false;
     view.classList.toggle('dm-checkout-open',!!open);
     $('dmOpenCheckout').setAttribute('aria-expanded',String(!!open));
