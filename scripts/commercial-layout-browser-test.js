@@ -37,6 +37,9 @@ async function phase3Phone(page,width,height){
    $('categoryTabs').innerHTML=['Coffee','Non Coffee','Food','Add-ons','Promos','Packages'].map(name=>'<button class="tab category-tile"><span class="category-symbol">☕</span><strong>'+name+'</strong></button>').join('');
    $('catalogGrid').innerHTML=Array.from({length:10},(_,i)=>'<button class="product-card" data-product="'+i+'"><div class="cat">Coffee</div><div class="product-art"><img src="/donmac-logo-hires.svg" alt=""></div><h4>'+(i===1?'Caramel Macchiato':'Product '+i)+'</h4><div class="price">₱99.00</div><span class="product-add-circle">+</span></button>').join('');
    const grid=$('catalogGrid'),cards=[...grid.children].map(rect),main=app.querySelector('main.main'),nav=$('mobileBottomNav');
+   const artwork=[...grid.querySelectorAll('.product-card')].map(card=>({art:rect(card.querySelector('.product-art')),img:rect(card.querySelector('img')),cat:rect(card.querySelector('.cat')),name:rect(card.querySelector('h4')),clip:getComputedStyle(card.querySelector('.product-art')).overflow,fit:getComputedStyle(card.querySelector('img')).objectFit}));
+   const noArrows=!document.querySelector('.dm-menu-pagination,#dmMenuPrev,#dmMenuNext');
+
    grid.scrollLeft=0;const before=grid.scrollLeft;grid.scrollLeft=grid.scrollWidth-grid.clientWidth;const after=grid.scrollLeft;grid.scrollLeft=0;
    const search=$('searchBox'),pill=search.closest('.catalog-search-wrap');const plainPill=rect(pill);search.focus();const focusedPill=rect(pill),focusStyle=getComputedStyle(search),outerFocus=getComputedStyle(pill).boxShadow;const focus={plainPill,focusedPill,outline:focusStyle.outlineStyle,shadow:focusStyle.boxShadow,border:focusStyle.borderTopWidth,outerFocus};search.blur();
    main.scrollTop=0;const initialCheckout=rect($('dmOpenCheckout')),initialGrid=rect(grid),navBox=rect(nav);main.scrollTop=main.scrollHeight;const checkout=rect($('dmOpenCheckout'));main.scrollTop=0;
@@ -45,7 +48,7 @@ async function phase3Phone(page,width,height){
    $('view-pos').classList.add('dm-checkout-open');
    const catalogHidden=getComputedStyle(grid).width==='auto'||grid.getBoundingClientRect().width===0;
    main.scrollTop=main.scrollHeight;const pay=rect($('payButton'));const back=rect($('dmBackToMenu'));const panel=rect($('dmOrderPanel'));main.scrollTop=0;$('view-pos').classList.remove('dm-checkout-open');
-   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,pay,checkout,initialCheckout,initialGrid,chatLeft,focus,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
+   const pos={main:rect(main),grid:rect(grid),cards,scrollWidth:grid.scrollWidth,clientWidth:grid.clientWidth,scrolled:after>before,artwork,noArrows,pay,checkout,initialCheckout,initialGrid,chatLeft,focus,menuHidden,headerHidden,catalogHidden,back,panel,nav:navBox,title:rect($('viewTitle')),titleScroll:$('viewTitle').scrollHeight,titleClient:$('viewTitle').clientHeight};
    const dialog=$('transactionDialog');
    $('transactionDetailBody').innerHTML='<details open class="transaction-section transaction-details"><summary>Inventory Impact</summary><div class="table-wrap"><table><tbody><tr>'+Array.from({length:9},(_,i)=>'<td>Movement column '+i+'</td>').join('')+'</tr></tbody></table></div></details>';
    dialog.showModal();const wrapper=dialog.querySelector('.table-wrap');
@@ -66,6 +69,14 @@ async function phase3Phone(page,width,height){
   assert.equal(m.login.exit==='none',!m.apk,'Only native supported APK gets exit');
   assert(m.pos.grid.right<=width+2,'Catalog fits phone');
   assert(m.pos.scrolled&&m.pos.scrollWidth>m.pos.clientWidth,'Product catalog can scroll horizontally');
+  assert(m.pos.noArrows,'Pagination controls removed from DOM');
+  for(const a of m.pos.artwork){
+   assert(a.img.h>0&&a.img.bottom<=a.cat.y+1&&a.img.bottom<=a.name.y+1,'Image must stay above category and name');
+   assert(a.img.right<=a.art.right+1&&a.img.x>=a.art.x-1,'Artwork contained inside tile');
+   assert.equal(a.clip,'hidden','Clip artwork only, not labels');
+   assert.equal(a.fit,'contain','Keep full image aspect ratio');
+   assert(a.img.x+a.img.w/2>=a.art.x+a.art.w/2-1,'Artwork aligned toward right');
+  }
   const rows=[...new Set(m.pos.cards.map(c=>Math.round(c.y)))];
   assert.equal(rows.length,3,'Catalog uses three rows');
   assert(m.pos.cards[8].right<=m.pos.grid.right+2,'Nine products fit in the first three columns');
@@ -177,6 +188,9 @@ async function visualV2(page,width,height){
 // Exercise the production presentation functions on the actual DOM.
 async function approvedCheckoutFlow(page){
  const core=fs.readFileSync(path.join(root,'app-core.js'),'utf8');
+ assert.match(core,/previousScroll=grid\.scrollLeft/,'Remember swipe position');
+ assert.match(core,/grid\.scrollLeft=previousScroll/,'Restore swipe position after render');
+ assert.doesNotMatch(core,/syncMenuPages|dmMenuPrev|dmMenuNext/,'No obsolete pagination handlers');
  const start=core.indexOf('  function updateMobileCartSummary(){'),end=core.indexOf('  // Order type is a checkout selection',start);
  assert(start>=0&&end>start);
  assert.match(core,/resetOrderState\(\{render:true\}\);setMobileCheckout\(false\);\$\('receiptDialog'\)\.showModal\(\)/,'Return to menu after successful sale');
