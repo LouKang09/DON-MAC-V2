@@ -926,6 +926,24 @@
     const glyph=p?.category==='Food'?'🍰':p?.category==='Non Coffee'?'🥛':'☕';
     return `<div class="product-art placeholder-art" aria-hidden="true">${glyph}</div>`;
   }
+  function renderMenuQuantityBadges(){
+    const kinds={product:'product',package:'package',addon:'addon',officePromo:'office-promo'};
+    $('catalogGrid').querySelectorAll('.product-card').forEach(card=>{
+      let qty=0;
+      for(const [kind,attribute] of Object.entries(kinds)){
+        const id=card.getAttribute('data-'+attribute);
+        if(id!==null){qty=cartItem(kind,kind==='officePromo'?id:Number(id))?.qty||0;break;}
+      }
+      if(card.hasAttribute('data-promo'))qty=state.promoId===Number(card.getAttribute('data-promo'))?1:0;
+      if(qty>0){
+        const badge=document.createElement('span');
+        badge.className='dm-menu-quantity-badge';
+        badge.textContent=String(qty);
+        badge.setAttribute('aria-label',qty+' selected');
+        card.prepend(badge);
+      }
+    });
+  }
   function renderCatalog(){
     if(!state.catalog)return;hideAvailabilityTooltip();const q=normalize(state.query);let html='';
     if(state.category==='Promos'){
@@ -946,6 +964,7 @@
     const menuScroll=$('catalogGrid').scrollLeft;
     $('catalogGrid').innerHTML=html||'<div class="empty-state"><div><b>No items found</b>Try another search.</div></div>';$('catalogGrid').querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>addItem('product',Number(b.dataset.product)));$('catalogGrid').querySelectorAll('[data-addon]').forEach(b=>b.onclick=()=>addItem('addon',Number(b.dataset.addon)));$('catalogGrid').querySelectorAll('[data-package]').forEach(b=>b.onclick=()=>addItem('package',Number(b.dataset.package)));$('catalogGrid').querySelectorAll('[data-promo]').forEach(b=>b.onclick=()=>selectPromo(Number(b.dataset.promo)));
     $('catalogGrid').querySelectorAll('[data-office-promo]').forEach(b=>b.onclick=()=>addItem('officePromo',b.dataset.officePromo));
+    renderMenuQuantityBadges();
     $('catalogGrid').scrollLeft=menuScroll;
     refreshOfficePromoCountdown();bindAvailabilityTooltips();
   }
@@ -1044,7 +1063,7 @@
     return p?{...p,name:p.buttonName,category:'Main Office Promotion'}:null;
    }if(x.kind==='product')return state.catalog.products.find(p=>p.id===x.id);if(x.kind==='addon')return state.catalog.addOns.find(a=>a.id===x.id);return state.catalog.packages.find(p=>p.id===x.id);}
   function localGross(){return state.cart.reduce((a,x)=>{const p=cartDisplayLine(x);return a+(p?Number(p.price)*x.qty:0);},0);}
-  function renderOrder(){updateMobileCartSummary();if(!state.cart.length){$('orderList').innerHTML='<div class="empty-state"><div><b>Your order is empty</b>Select an item to begin.</div></div>';return;}$('orderList').innerHTML=state.cart.map(x=>{const p=cartDisplayLine(x);if(!p)return'';const check=['product','package'].includes(x.kind)?stockNext(x.kind,x.id):{ok:true};const full=!check.ok;const reason=full?'Ingredient stock limit reached. '+check.message:'';return`<div class="order-row"><div class="dm-order-product">${x.kind==='product'?`<div class="dm-order-thumb">${productArt(p)}</div>`:''}<div class="dm-order-description"><h4>${esc(p.name)}</h4><div class="row-sub">${x.kind==='addon'?'PROMO UPGRADE':x.kind==='package'?'PACKAGE':esc(p.category||'')} · ${peso(p.price)} each</div>${full?`<div class="pos-stock-limit-hint">${esc(reason)}</div>`:''}</div></div><div><strong>${peso(Number(p.price)*x.qty)}</strong><div class="qty-control"><button type="button" data-minus="${x.kind}:${x.id}" ${x.qty<=1?'disabled title="Minimum quantity is 1"':''}>−</button><input type="number" class="dm-cart-quantity" data-cart-qty="${x.kind}:${x.id}" value="${x.qty}" min="1" max="999" step="1" inputmode="numeric" title="Enter quantity" aria-label="Quantity for ${esc(p.name)}"><button type="button" data-plus="${x.kind}:${x.id}" ${full?'disabled':''} title="${esc(full?reason:'Add one')}">+</button><button type="button" class="dm-cart-delete" data-cart-delete="${x.kind}:${x.id}" data-dm-icon="trash2" aria-label="Delete ${esc(p.name)} from order" title="Delete item"><svg class="dm-ua-native" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button></div></div></div>`;}).join('');$('orderList').querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{const[k,id]=b.dataset.minus.split(':');changeQty(k,k==='officePromo'?id:Number(id),-1);});$('orderList').querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{const[k,id]=b.dataset.plus.split(':');changeQty(k,k==='officePromo'?id:Number(id),1);});}
+  function renderOrder(){updateMobileCartSummary();if(!state.cart.length){$('orderList').innerHTML='<div class="empty-state"><div><b>Your order is empty</b>Select an item to begin.</div></div>';return;}$('orderList').innerHTML=state.cart.map(x=>{const p=cartDisplayLine(x);if(!p)return'';const check=['product','package'].includes(x.kind)?stockNext(x.kind,x.id):{ok:true};const full=!check.ok;const reason=full?'Ingredient stock limit reached. '+check.message:'';return`<div class="order-row"><div class="dm-order-product">${x.kind==='product'?`<div class="dm-order-thumb">${productArt(p)}</div>`:''}<div class="dm-order-description"><h4>${esc(p.name)}</h4><div class="row-sub">${x.kind==='addon'?'PROMO UPGRADE':x.kind==='package'?'PACKAGE':esc(p.category||'')} · ${peso(p.price)} each</div>${full?`<div class="pos-stock-limit-hint">${esc(reason)}</div>`:''}</div></div><div class="dm-order-actions"><strong>${peso(Number(p.price)*x.qty)}</strong><div class="qty-control"><button type="button" data-minus="${x.kind}:${x.id}" ${x.qty<=1?'disabled title="Minimum quantity is 1"':''}>−</button><input type="number" class="dm-cart-quantity" data-cart-qty="${x.kind}:${x.id}" value="${x.qty}" min="1" max="999" step="1" inputmode="numeric" title="Enter quantity" aria-label="Quantity for ${esc(p.name)}"><button type="button" data-plus="${x.kind}:${x.id}" ${full?'disabled':''} title="${esc(full?reason:'Add one')}">+</button><button type="button" class="dm-cart-delete" data-cart-delete="${x.kind}:${x.id}" data-dm-icon="trash2" aria-label="Delete ${esc(p.name)} from order" title="Delete item"><svg class="dm-ua-native" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button></div></div></div>`;}).join('');$('orderList').querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{const[k,id]=b.dataset.minus.split(':');changeQty(k,k==='officePromo'?id:Number(id),-1);});$('orderList').querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{const[k,id]=b.dataset.plus.split(':');changeQty(k,k==='officePromo'?id:Number(id),1);});}
   // The quantity input is an additional shortcut; repeated +/- tapping remains available.
   $('orderList').addEventListener('change',event=>{
     const field=event.target.closest('[data-cart-qty]');if(!field)return;
