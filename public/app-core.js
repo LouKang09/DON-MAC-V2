@@ -1362,16 +1362,23 @@
     $('inventoryPageInfo').textContent=rows.length?
       'Showing '+(from+1)+'–'+Math.min(rows.length,from+inventoryUI.pageSize)+' of '+rows.length+' ingredients':
       'Showing 0 of 0 ingredients';
-    const pageNumbers=new Set([1,pages,inventoryUI.page-1,inventoryUI.page,inventoryUI.page+1]);
-    const visible=[...pageNumbers].filter(x=>x>=1&&x<=pages).sort((a,b)=>a-b);
-    const buttons=['<button type="button" data-inv-page="'+(inventoryUI.page-1)+'" aria-label="Previous page" '+(inventoryUI.page===1?'disabled':'')+'>‹</button>'];
-    let previous=0;
+    // Keep the same number of controls on every page; show every page for small lists.
+    function inventoryPageSlots(pages,page){
+      if(pages<=7)return Array.from({length:pages},(_,i)=>i+1);
+      if(page<=4)return [1,2,3,4,5,'…',pages];
+      if(page>=pages-3)return [1,'…',pages-4,pages-3,pages-2,pages-1,pages];
+      return [1,'…',page-1,page,page+1,'…',pages];
+    }
+    const visible=inventoryPageSlots(pages,inventoryUI.page);
+    const buttons=['<button type="button" class="inv-page-arrow" data-inv-page="'+(inventoryUI.page-1)+'" aria-label="Previous page" '+(inventoryUI.page===1?'disabled':'')+'>‹</button>'];
     visible.forEach(p=>{
-      if(p-previous>1)buttons.push('<span class="inv-page-dots" aria-hidden="true">…</span>');
+      if(p==='…'){
+        buttons.push('<span class="inv-page-dots" aria-hidden="true">…</span>');
+        return;
+      }
       buttons.push('<button type="button" data-inv-page="'+p+'" aria-label="Page '+p+'" '+(p===inventoryUI.page?'class="active" aria-current="page"':'')+'>'+p+'</button>');
-      previous=p;
     });
-    buttons.push('<button type="button" data-inv-page="'+(inventoryUI.page+1)+'" aria-label="Next page" '+(inventoryUI.page===pages?'disabled':'')+'>›</button>');
+    buttons.push('<button type="button" class="inv-page-arrow" data-inv-page="'+(inventoryUI.page+1)+'" aria-label="Next page" '+(inventoryUI.page===pages?'disabled':'')+'>›</button>');
     $('inventoryPageControls').innerHTML=buttons.join('');
     $('inventoryFilterSummary').textContent=inventoryUI.group!=='none'?'Grouped by '+(inventoryUI.group==='status'?'stock status':'unit'):'';
     renderBatchEditors();
