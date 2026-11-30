@@ -44,7 +44,7 @@
       loadCss('floatingChatSidebarCss', '/sidebar-chat-floating-v1523.css');
       loadCss('chatResponsiveV1527Css', '/sidebar-chat-responsive-v1527.css');
       // Mobile navigation CSS is now linked in index.html before first paint.
-      loadCss('inventoryRedesignV1536Css', '/inventory-redesign-v1536.css');
+      loadCss('inventoryRedesignV1536Css', '/inventory-redesign-v1536.css?v=20261130-stable-inventory-pages');
       loadCss('inventoryCardsV1537Css', '/inventory-cards-v1537.css');
       loadCss('inventoryBatchV1538Css', '/inventory-batch-editor-v1538.css');
       loadCss('inventoryAuditV1540Css', '/inventory-audit-v1540.css');
@@ -222,7 +222,7 @@
   loadScript('/ui-utils.js')
     .then(() => loadScript('/pos-stock-limit-v20261114.js'))
     .then(() => loadScript('/franchise-unified-adapter.js?v=20261126-owner-receipt'))
-    .then(() => loadScript('/app-core.js?v=20261129-row-major-search'))
+    .then(() => loadScript('/app-core.js?v=20261130-stable-inventory-pages'))
     .then(() => {
       watchForAuthenticatedApp();
       setTimeout(() => {
