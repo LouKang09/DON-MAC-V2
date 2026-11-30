@@ -114,25 +114,56 @@
       holder.innerHTML='<div class="dashboard-recent-empty">No completed sales for this range.</div>';
       holder.setAttribute('aria-label','No completed sales for this range');return;
     }
-    const cx=165,cy=150,r=112;
+    // Persistent percentage labels, with leader lines for narrow slices.
+    // Keep the category palette and the central net-sales total.
+    const cx=165,cy=150,r=101,inner=54;
+    const point=(a,d)=>({x:cx+d*Math.cos(a),y:cy+d*Math.sin(a)});
+    const fixed=n=>n.toFixed(2);
     let angle=-Math.PI/2;
-    const shapes=segments.map((s,i)=>{
+    const slices=segments.map((s,i)=>{
       const span=s.value/total*2*Math.PI,finish=angle+span;
-      const start=[cx+r*Math.cos(angle),cy+r*Math.sin(angle)];
-      const end=[cx+r*Math.cos(finish),cy+r*Math.sin(finish)];
-      const arc=segments.length===1?
+      const slice={...s,index:i,from:angle,to:finish,mid:angle+span/2,share:s.value/total*100};
+      angle=finish;return slice;
+    });
+    const outside=new Map();
+    for(const side of [-1,1]){
+      const entries=slices.filter(s=>s.share<9&&slices.length>1).map(s=>{
+        const mark=point(s.mid,r+10);
+        return {index:s.index,side:Math.cos(s.mid)<0?-1:1,mark,y:mark.y};
+      }).filter(s=>s.side===side).sort((a,b)=>a.y-b.y);
+      let next=15;
+      for(const e of entries){e.y=Math.max(next,e.y);next=e.y+16;}
+      let max=285;
+      for(let i=entries.length-1;i>=0;i--){entries[i].y=Math.min(entries[i].y,max);max=entries[i].y-16;}
+      for(const e of entries)outside.set(e.index,e);
+    }
+    const shapes=slices.map(s=>{
+      const start=point(s.from,r),end=point(s.to,r);
+      const arc=slices.length===1?
         '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+s.color+'"/>':
-        '<path d="M '+cx+' '+cy+' L '+start[0]+' '+start[1]+' A '+r+' '+r+' 0 '+(span>Math.PI?1:0)+
-          ' 1 '+end[0]+' '+end[1]+' Z" fill="'+s.color+'"/>';
-      angle=finish;
-      return '<g tabindex="0" class="dm-pie-segment" data-pie-index="'+i+'" role="img" aria-label="'+
-        esc(s.name+' '+peso(s.value)+' '+(s.value/total*100).toFixed(1)+' percent')+'">'+arc+'</g>';
+        '<path d="M '+cx+' '+cy+' L '+fixed(start.x)+' '+fixed(start.y)+' A '+r+' '+r+' 0 '+(s.to-s.from>Math.PI?1:0)+
+          ' 1 '+fixed(end.x)+' '+fixed(end.y)+' Z" fill="'+s.color+'"/>';
+      return '<g tabindex="0" class="dm-pie-segment" data-pie-index="'+s.index+'" role="img" aria-label="'+
+        esc(s.name+' '+peso(s.value)+' '+s.share.toFixed(1)+' percent')+'">'+arc+'</g>';
+    }).join('');
+    const labels=slices.map(s=>{
+      const share=s.share.toFixed(1)+'%',out=outside.get(s.index);
+      if(out){
+        const start=point(s.mid,r),x=out.side===1?294:36;
+        const elbow=out.side===1?279:51;
+        return '<path d="M '+fixed(start.x)+' '+fixed(start.y)+' L '+fixed(out.mark.x)+' '+fixed(out.mark.y)+
+          ' L '+elbow+' '+fixed(out.y)+'" fill="none" stroke="'+s.color+'" stroke-width="1.5"/>'+
+          '<text x="'+x+'" y="'+fixed(out.y)+'" text-anchor="middle" dominant-baseline="middle" fill="#203e2d" font-size="11" font-weight="800">'+share+'</text>';
+      }
+      const mark=point(s.mid,(r+inner)/2);
+      const color=s.name==='Coffee'?'#fff':'#183429';
+      return '<text x="'+fixed(mark.x)+'" y="'+fixed(mark.y)+'" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" font-size="12" font-weight="800">'+share+'</text>';
     }).join('');
     holder.innerHTML='<div class="dm-pie-chart"><svg viewBox="0 0 330 300" aria-label="Sales share by category">'+
-      shapes+'<circle cx="165" cy="150" r="60" fill="white" pointer-events="none"/>'+
-      '<text x="165" y="143" text-anchor="middle" fill="#456451" font-size="13" pointer-events="none">NET SALES</text>'+
-      '<text x="165" y="165" text-anchor="middle" fill="#153d2a" font-size="19" font-weight="800" pointer-events="none">'+
-      esc(peso(total))+'</text></svg></div>';
+      shapes+'<circle cx="'+cx+'" cy="'+cy+'" r="'+inner+'" fill="white" pointer-events="none"/>'+
+      '<text x="165" y="143" text-anchor="middle" fill="#456451" font-size="12" pointer-events="none">NET SALES</text>'+
+      '<text x="165" y="165" text-anchor="middle" fill="#153d2a" font-size="'+(peso(total).length>12?13:peso(total).length>9?16:19)+'" font-weight="800" pointer-events="none">'+
+      esc(peso(total))+'</text><g class="dm-sales-pie-labels" pointer-events="none" aria-hidden="true">'+labels+'</g></svg></div>';
     holder.setAttribute('aria-label','Net sales by category: '+segments.map(s=>s.name+' '+peso(s.value)).join('; '));
     function announce(event,element){
       const selected=segments[Number(element.dataset.pieIndex)];if(!selected)return;
