@@ -1638,9 +1638,31 @@
     }
     $('inventoryPageControls').addEventListener('click',e=>{
       const b=e.target.closest('button[data-inv-page]');if(!b||b.disabled)return;
-      inventoryUI.page=Math.max(1,Number(b.dataset.invPage)||1);
-      renderInventory();
-      $('inventoryPageInfo').scrollIntoView?.({block:'nearest',behavior:'auto'});
+      // Retain the pager's viewport position as the table grows or shrinks.
+      const pager=$('inventoryPageControls');
+      const before=pager.getBoundingClientRect().top;
+      let scroller=pager.parentElement;
+      while(scroller&&scroller!==document.body){
+        if(/^(auto|scroll|overlay)$/.test(getComputedStyle(scroller).overflowY)&&
+           scroller.scrollHeight>scroller.clientHeight)break;
+        scroller=scroller.parentElement;
+      }
+      if(!scroller||scroller===document.body)scroller=document.scrollingElement||document.documentElement;
+      const anchor=scroller.style.getPropertyValue('overflow-anchor');
+      const priority=scroller.style.getPropertyPriority('overflow-anchor');
+      scroller.style.setProperty('overflow-anchor','none','important');
+      try{
+        inventoryUI.page=Math.max(1,Number(b.dataset.invPage)||1);
+        renderInventory();
+        const delta=pager.getBoundingClientRect().top-before;
+        if(Number.isFinite(delta)&&Math.abs(delta)>.5){
+          scroller.scrollTo({top:Math.max(0,scroller.scrollTop+delta),behavior:'instant'});
+        }
+        if(e.detail===0)pager.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+      }finally{
+        if(anchor)scroller.style.setProperty('overflow-anchor',anchor,priority);
+        else scroller.style.removeProperty('overflow-anchor');
+      }
     });
     $('inventoryNewIngredient').addEventListener('click',()=>{
       if(state.user?.role!=='Admin')return;
