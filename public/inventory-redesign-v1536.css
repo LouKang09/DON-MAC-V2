@@ -191,3 +191,30 @@
 @media print{
  #view-inventory .inv-new-button,#view-inventory .inv-operation-toggle,#view-inventory .inv-page-controls{display:none!important}
 }
+
+/* Stable inventory pagination: equal slots, no page-dependent width changes. */
+#view-inventory #inventoryPageControls{
+  display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;
+  gap:clamp(3px,1vw,6px);min-width:0;max-width:100%;
+}
+#view-inventory #inventoryPageControls>button,
+#view-inventory #inventoryPageControls>.inv-page-dots{
+  box-sizing:border-box;flex:0 1 36px;width:36px;min-width:0;
+  height:40px;min-height:40px;max-width:36px;margin:0;padding:0;
+  display:grid;place-items:center;line-height:1;text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+#view-inventory #inventoryPageControls>button.inv-page-arrow{
+  background:#1a613d;color:#fff;border-color:#1a613d;
+  font-size:18px;font-weight:800;
+}
+#view-inventory #inventoryPageControls>button.inv-page-arrow:disabled{
+  opacity:.45;background:#1a613d;color:#fff;border-color:#1a613d;
+}
+@media screen and (max-width:699px){
+  #view-inventory .inv-pagination{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+  #view-inventory #inventoryPageControls{width:100%;flex:0 1 auto}
+}
+@media print{
+  #view-inventory #inventoryPageControls{display:none!important}
+}
