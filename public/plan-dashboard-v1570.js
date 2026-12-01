@@ -5,7 +5,7 @@
  'use strict';
  const $=id=>document.getElementById(id);
  const root=$('planDashboardWidgets');
- const apiBase=window.donmacFranchiseUnified?'/api/live/dashboard':'/api/dashboard';
+ const apiBase=()=>window.donmacFranchiseUnified?'/api/live/dashboard':'/api/dashboard';
  if(!root||window.donmacPlanWidgets)return;
  const PRO=[
   ['pro-bought-together','Frequently Bought Together'],
@@ -36,6 +36,8 @@
  const rows=(list,cb)=>list.length?'<div class="pw-lines">'+list.map(cb).join('')+'</div>':empty('No recorded transactions available for this calculation.');
  let subscription=null,analytics=null,loading=false,seq=0,customizing=false,roleAllowed=window.donmacAuthenticatedRole==='Admin';
  let orderState={},hiddenState={},prefsLoaded=false,prefsSeq=0,saveQueue=Promise.resolve();
+ const activePlan=()=>roleAllowed&&window.donmacAuthenticatedRole==='Admin'&&
+  ['PRO','BUSINESS'].includes(subscription?.plan)&&['PAID','TRIAL'].includes(subscription?.status);
  const features=()=>subscription?.plan==='BUSINESS'?[...PRO,...BUSINESS,...UNIVERSAL]:[...PRO,...UNIVERSAL];
  const ordered=()=>{
   const entries=features(),ids=entries.map(x=>x[0]);
@@ -43,10 +45,10 @@
   return [...order,...ids.filter(id=>!order.includes(id))].map(id=>entries.find(x=>x[0]===id));
  };
  async function loadSettings(plan){
-  if(!roleAllowed)return;
+  if(!activePlan())return;
   const token=++prefsSeq;prefsLoaded=false;orderState={ids:[]};hiddenState={};
   try{
-   const resp=await fetch(apiBase+'/widgets?plan='+encodeURIComponent(plan),
+   const resp=await fetch(apiBase()+'/widgets?plan='+encodeURIComponent(plan),
     {credentials:'same-origin',cache:'no-store'});
    if(!resp.ok)throw Error('Unable to load account widget settings (HTTP '+resp.status+').');
    const saved=await resp.json();
@@ -65,13 +67,14 @@
   }
  }
  function saveSettings(){
-  if(!roleAllowed||!prefsLoaded||!subscription)return;
-  const plan=subscription.plan;
+  if(!activePlan()||!prefsLoaded)return;
+  const plan=subscription.plan,generation=window.donmacSessionGeneration?.();
   const values={order:ordered().map(x=>x[0]),hidden:Object.keys(hiddenState).filter(x=>hiddenState[x])};
   const status=$('planWidgetSaveState');
   if(status)status.textContent='Saving changes to your account…';
   saveQueue=saveQueue.catch(()=>{}).then(async()=>{
-    const resp=await fetch(apiBase+'/widgets?plan='+encodeURIComponent(plan),{
+    if(!activePlan()||generation!==window.donmacSessionGeneration?.()||subscription?.plan!==plan)return;
+    const resp=await fetch(apiBase()+'/widgets?plan='+encodeURIComponent(plan),{
       method:'PUT',credentials:'same-origin',cache:'no-store',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(values)
     });
@@ -265,7 +268,7 @@
   const data=analytics,plan=subscription?.plan;
   root.hidden=false;
   const holder=$('planWidgetFeatureCards');
-  if(!roleAllowed||!subscription||!data){holder.replaceChildren();return;}
+  if(!activePlan()||!data){holder.replaceChildren();return;}
   $('planWidgetHeading').textContent=(plan==='BUSINESS'?'Business':'Pro')+' Dashboard Insights';
   const selected=ordered().filter(([id])=>!hiddenState[id]);
   holder.innerHTML=selected.map(item=>cardHTML(item,data.pro||{},plan==='BUSINESS'?data.business:null)).join('');
@@ -280,7 +283,7 @@
    window.donmacAdvancedAnalytics?.setSubscription(subscription);
  }
  async function fetchAnalytics(){
-   if(!subscription||subscription.plan==='FREE'||!roleAllowed||!prefsLoaded)return;
+   if(!activePlan()||!prefsLoaded)return;
    const token=++seq;
    loading=true;
    root.hidden=false;
@@ -290,14 +293,14 @@
    try{
      const q=new URLSearchParams();
      if($('dashboardBranch')?.value&&$('dashboardBranch').value!=='all')q.set('branchId',$('dashboardBranch').value);
-     const r=await fetch(apiBase+'/plan-insights?'+q.toString(),{credentials:'same-origin',cache:'no-store'});
+     const r=await fetch(apiBase()+'/plan-insights?'+q.toString(),{credentials:'same-origin',cache:'no-store'});
      if(!r.ok)throw Error(r.status===403?
       'Dashboard insights are unavailable until the subscription is active. Refresh after Admin Control approval.':
       'Analytics unavailable ('+r.status+').');
      const d=await r.json();
-     if(token!==seq)return;
+     if(token!==seq||!activePlan())return;
      analytics=d;loading=false;
-     if(d.plan!==subscription.plan){setSubscription({...subscription,plan:d.plan});return;}
+     if(d.plan!==subscription.plan){analytics=null;return;}
      redraw();
    }catch(e){
      if(token!==seq||!roleAllowed)return;loading=false;root.hidden=false;
@@ -320,17 +323,15 @@
    const allowed=role==='Admin';
    const changed=allowed!==roleAllowed;
    roleAllowed=allowed;
-   if(!allowed){hideRestrictedWidgets();return;}
-   if(changed&&subscription)loadSettings(subscription.plan);
+   if(!allowed){subscription=null;hideRestrictedWidgets();return;}
+   if(changed&&activePlan())loadSettings(subscription.plan);
  }
  function setSubscription(next){
-   if(!next)return;
-   const changed=!subscription||subscription.plan!==next.plan;
-   subscription=next;
-   if(next.plan==='FREE'){++seq;analytics=null;loading=false;hideRestrictedWidgets();return;}
-   updateReference();
-   if(!roleAllowed){hideRestrictedWidgets();return;}
-   if(changed){
+   const changed=!subscription||subscription.plan!==next?.plan||subscription.status!==next?.status;
+   subscription=roleAllowed?next:null;
+   if(!activePlan()){hideRestrictedWidgets();return;}
+   if(changed||!prefsLoaded){
+     ++seq;loading=false;
      analytics=null;
      $('planWidgetHeading')?.closest('.plan-widget-heading')?.classList.add('pending-account-analytics');
      $('planWidgetFeatureCards')?.replaceChildren();
@@ -342,7 +343,7 @@
    if(!loading&&roleAllowed)fetchAnalytics();
  }
  function onViewChange(view){
-   if(view==='advanced')updateReference();
+   if(view==='advanced')window.donmacAdvancedAnalytics?.setSubscription(window.donmacDashboardAccess?.().subscription||null);
    if(view==='dashboard'&&subscription&&prefsLoaded&&!loading&&!analytics)fetchAnalytics();
  }
  $('planWidgetCustomize').addEventListener('click',()=>{
@@ -368,9 +369,7 @@
    if(nav){nav.click();const sel=$('accountPlanSelect');if(sel){sel.value='BUSINESS';sel.focus();}}
  });
  window.donmacPlanWidgets={setSubscription,setRole,render,onViewChange};
- fetch(window.donmacFranchiseUnified?'/api/live/status':'/api/account/subscription',
-   {credentials:'same-origin',cache:'no-store'})
-   .then(r=>r.ok?r.json():null)
-   .then(d=>setSubscription(window.donmacFranchiseUnified&&d?
-    {plan:d.plan,status:d.subscriptionStatus}:d)).catch(()=>{});
+ const initial=window.donmacDashboardAccess?.();
+ setRole(initial?.role);
+ setSubscription(initial?.subscription||null);
 })();
