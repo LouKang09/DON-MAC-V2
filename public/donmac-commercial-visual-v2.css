@@ -324,3 +324,32 @@ html.dm-commercial-v2 body #app #view-pos .order-panel .pos-customer-fields inpu
 html.dm-commercial-v2 body #app #view-pos .order-panel .totals{padding:.6rem!important}
 html.dm-commercial-v2 body #app #view-pos .order-panel #payButton{min-height:2.8rem!important}
 }
+
+/* Portal surface consistency — keep the POS footer on the same green rail
+   and the signed-in Supply Chain workspace on the shared light canvas. */
+@media screen {
+ html.dm-commercial-v2 body #app > .sidebar .sidebar-bottom {
+  background:transparent!important;
+  background-image:none!important;
+  border-top-color:#ffffff22!important;
+ }
+ html.dm-commercial-v2 body #app > .sidebar .sidebar-bottom #logoutButton {
+  background:transparent!important;
+  background-image:none!important;
+  color:#fff!important;
+  border-color:#ffffff35!important;
+ }
+ html.dm-commercial-v2 body #app > .sidebar .sidebar-bottom #logoutButton:hover,
+ html.dm-commercial-v2 body #app > .sidebar .sidebar-bottom #logoutButton:focus-visible {
+  background:#2a6248!important;
+  border-color:#ffffff65!important;
+ }
+ html.dm-commercial-v2 body #officeApp:not(.hidden) > .office-main {
+  background:var(--dm-v2-canvas,#f2f5f3)!important;
+  background-image:none!important;
+ }
+ html.dm-commercial-v2 body #officeApp > .office-main > .office-page {
+  background:transparent!important;
+  background-image:none!important;
+ }
+}
