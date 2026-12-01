@@ -480,7 +480,6 @@
   }catch(error){message(error.message);}finally{button.disabled=false;}
  };
  $('dmPayrollRefresh').onclick=()=>{refreshStatus();if(entitlement?.enabled)loadTeam();};
- $('dmPayrollPreview').onclick=previewPayroll;
  for(const id of ['dmPayrollEmployee','dmPayrollYear','dmPayrollMonth','dmPayrollHalf'])
   $(id).addEventListener('change',previewPayroll);
  $('dmPayrollRateSave').onclick=async()=>{

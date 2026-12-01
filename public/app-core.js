@@ -31,6 +31,12 @@
   let sessionGeneration=0;
   let catalogRequestGeneration=0;
   window.donmacSessionGeneration=()=>sessionGeneration;
+  // All dashboard modules consume the same account-scoped subscription.
+  window.donmacDashboardAccess=()=>({
+    generation:sessionGeneration,
+    role:state.user?.role||null,
+    subscription:state.user&&state.subscription?{...state.subscription}:null
+  });
   function discardPreviousAccount(){
     sessionGeneration++;
     catalogRequestGeneration++;
@@ -192,6 +198,9 @@
     document.body.classList.remove('legacy-authenticated');
     const legacyApp=$('app');legacyApp.inert=true;legacyApp.setAttribute('aria-hidden','true');
     window.donmacAuthenticatedRole=null;window.donmacPlanWidgets?.setRole?.(null);
+    window.donmacAdvancedAnalytics?.setSubscription(null);
+    $('view-dashboard')?.classList.remove('dm-free-dashboard');
+    if($('dmFreeDashboardNotice'))$('dmFreeDashboardNotice').hidden=true;
     window.donmacChatUserId=null;window.donmacChat?.loggedIn(null);
     safeCloseDialog('paymentDialog');safeCloseDialog('receiptDialog');safeCloseDialog('transactionDialog');safeCloseDialog('dmCashierProfile');
     document.documentElement.classList.remove('dm-cashier-role');
@@ -350,6 +359,8 @@
     applyTopbarPhoto();
     $('topbarRole').textContent=state.user.role==='Admin'
       ?(state.user.isOwner?'Owner/Admin':'Co-Owner/Admin'):'Cashier';
+    // Replay the subscription after the authenticated role and app are visible.
+    renderDevSubscription();
     window.donmacPayroll?.onLogin?.(state.user);
     window.donmacGuides?.onLogin?.({
       id:state.user.id, username:state.user.username, role:state.user.role,
@@ -392,10 +403,12 @@
   function renderDevSubscription(){
     const sub=state.subscription;if(!sub)return;
     const business=sub.plan==='BUSINESS',admin=state.user?.role==='Admin';
-    const free=sub.plan==='FREE'||sub.trialSelectionRequired;
+    const subscribed=['PRO','BUSINESS'].includes(sub.plan)&&['PAID','TRIAL'].includes(sub.status);
+    const free=!subscribed&&(sub.plan==='FREE'||sub.plan==='TRIAL'||sub.trialSelectionRequired===true);
     const trial=sub.status==='TRIAL';
-    if(sub.trialSelectionRequired&&admin&&!trialDeferred){const modal=$('dmTrialDialog');if(modal&&!modal.open)modal.showModal();}
+    if(free&&sub.trialSelectionRequired&&admin&&!trialDeferred){const modal=$('dmTrialDialog');if(modal&&!modal.open)modal.showModal();}
     $('view-dashboard').classList.toggle('dm-free-dashboard',free&&admin);
+    if($('dmFreeDashboardNotice'))$('dmFreeDashboardNotice').hidden=!(free&&admin);
     const planLabel=sub.trialSelectionRequired?'Choose Trial Plan':(free?'Free':business?'Business':'Pro')+(trial?' · Trial':' Plan User');
     $('accountPlanPill').textContent=planLabel;
     $('accountPlanPill').closest('.account-plan-top-control')?.setAttribute('aria-label','Account Type: '+planLabel);
@@ -442,9 +455,10 @@
       'Business features and reporting are available below.':
       'Pro includes Replenish; Transfer and advanced access require Business.';
     $('advancedUpgradeButton').classList.toggle('hidden',business);
-    window.donmacAdvancedAnalytics?.setSubscription(sub);
-    window.donmacPlanWidgets?.setSubscription(sub);
-    window.donmacBusinessStore?.setSubscription?.(sub,admin);
+    window.donmacPlanWidgets?.setRole?.(state.user?.role);
+    window.donmacPlanWidgets?.setSubscription(admin?sub:null);
+    window.donmacAdvancedAnalytics?.setSubscription(admin?sub:null);
+    window.donmacBusinessStore?.setSubscription?.(admin?sub:null,admin);
     const history=Array.isArray(sub.history)?sub.history:[],totalPages=Math.max(1,Math.ceil(history.length/SUBSCRIPTION_ROWS_PER_PAGE));
     subscriptionHistoryPage=Math.max(1,Math.min(totalPages,subscriptionHistoryPage));
     const start=(subscriptionHistoryPage-1)*SUBSCRIPTION_ROWS_PER_PAGE;
@@ -732,7 +746,7 @@
     if(view==='advanced'||view==='account'){
       renderDevSubscription();
       if(view==='advanced')window.donmacAdvancedAnalytics?.open();
-      if(view==='account')loadDevSubscription();
+      loadDevSubscription();
     }
     if(view==='reports'&&shouldLoadOnNavigation('reports',6000)){
       loadReportCashiers();loadReport();
