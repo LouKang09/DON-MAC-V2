@@ -307,28 +307,21 @@
   }finally{if(token===requestId)busy=false;}
  }
  function setSubscription(sub){
-  if(!sub)return;
   const wasBusiness=business();
-  subscription=sub;
+  subscription=window.donmacAuthenticatedRole==='Admin'?sub:null;
   const enabled=business();
   const view=$('view-advanced');view?.classList.toggle('is-business',enabled);
   $('advancedPlanComparison').hidden=enabled;
   frame.classList.toggle('is-locked',!enabled);
   $('advancedReferenceLock').hidden=enabled;
   $('advancedReferencePlan').textContent=enabled?'Business · Recorded Data':'Business plan required';
-  if(!enabled){++requestId;model=null;root.innerHTML='';return;}
+  if(!enabled){++requestId;busy=false;model=null;lastLoad=0;root.innerHTML='';return;}
   if(!wasBusiness||!model)load();
  }
  function open(){
-  if(business()){load();return;}
-  if(!subscription){
-   const generation=window.donmacSessionGeneration?.();
-   fetch(subscriptionPath(),{credentials:'same-origin',cache:'no-store'})
-    .then(r=>r.ok?r.json():null)
-    .then(next=>{
-     if(generation===window.donmacSessionGeneration?.()&&next)setSubscription(next);
-    }).catch(()=>{});
-  }
+  const account=window.donmacDashboardAccess?.();
+  setSubscription(account?.role==='Admin'?account.subscription:null);
+  if(business())load();
  }
  let hoverTip=null;
  function hideHoverTip(){
@@ -384,10 +377,7 @@
   model=null;lastLoad=0;load(true);
  });
  window.donmacAdvancedAnalytics={setSubscription,open,refresh:()=>{lastLoad=0;return load(true);}};
- const initialGeneration=window.donmacSessionGeneration?.();
- fetch(subscriptionPath(),{credentials:'same-origin',cache:'no-store'})
-  .then(r=>r.ok?r.json():null)
-  .then(sub=>{if(sub&&initialGeneration===window.donmacSessionGeneration?.())setSubscription(sub);})
-  .catch(()=>{});
+ const initial=window.donmacDashboardAccess?.();
+ setSubscription(initial?.role==='Admin'?initial.subscription:null);
  if($('view-advanced')?.classList.contains('active'))open();
 })();
