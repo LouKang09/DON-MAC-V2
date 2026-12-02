@@ -4,8 +4,19 @@
   document.documentElement.classList.toggle('dm-cashier-apk',cashierApk);
   const phoneViewport=window.matchMedia('(max-width:699px)');
   const mobileLayout=()=>phoneViewport.matches;
+  const tabletViewport=window.matchMedia('(min-width:700px) and (max-width:1440px)');
+  const tabletTouch=window.matchMedia('(any-pointer:coarse)');
+  // iPad desktop-site mode reports a Mac UA; touch capability is the fallback.
+  // Never change the approved native Android cashier layout.
+  function syncTabletPosLayout(){
+    const enabled=!cashierApk&&tabletViewport.matches&&
+      (tabletTouch.matches||navigator.maxTouchPoints>1)&&
+      state.user?.role==='User'&&$('view-pos')?.classList.contains('active');
+    $('app')?.classList.toggle('dm-tablet-pos',!!enabled);
+  }
   function updateMobileLayout(){
     document.documentElement.classList.toggle('dm-phone-layout',mobileLayout());
+    syncTabletPosLayout();
     const cashier=state.user?.role==='User';
     const profile=$('topbarProfileButton');
     if(profile){profile.title=cashier&&mobileLayout()?'My profile':'Open Account Settings';profile.setAttribute('aria-label',profile.title);}
@@ -204,6 +215,7 @@
     window.donmacChatUserId=null;window.donmacChat?.loggedIn(null);
     safeCloseDialog('paymentDialog');safeCloseDialog('receiptDialog');safeCloseDialog('transactionDialog');safeCloseDialog('dmCashierProfile');
     document.documentElement.classList.remove('dm-cashier-role');
+    $('app').classList.remove('dm-tablet-pos');
     $('app').classList.add('hidden');$('authScreen').classList.remove('hidden');
     $('authTitle').textContent=setupRequired?'Create Owner Account':mobileLayout()?'Welcome back':'Welcome Back, Please login to your account';
     $('authHint').textContent=setupRequired?'Set up the first Owner account to access your POS.':'';
@@ -728,6 +740,7 @@
     }
     if(view!=='pos'||!$('view-pos').classList.contains('active'))setMobileCheckout(false,{scroll:false});
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${view}`));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===view));
+    syncTabletPosLayout();
     const titles={dashboard:['OPERATIONS','Dashboard'],pos:['','Welcome to Don Macchiatos POS'],inventory:['INVENTORY','Stock Management'],reports:['REPORTING','Sales Report'],catalog:['ADMINISTRATION','POS Catalog'],users:['ADMINISTRATION','Cashier Accounts'],supply:['FRANCHISE PROCUREMENT','Supply Chain'],advanced:['BUSINESS FEATURES','Advanced Analytics'],account:['SUBSCRIPTION','Account Settings'],logs:['AUDIT','System Logs'],chat:['TEAM','Messages'],transactions:['TRANSACTIONS','Transaction Ledger'],expenses:['TRANSACTIONS','Expenses Ledger'],attendance:['TIMEKEEPING','Time & Attendance'],payroll:['EMPLOYEE MANAGEMENT','Payroll & Attendance']};$('viewEyebrow').textContent=titles[view]?.[0]||'';$('viewTitle').textContent=titles[view]?.[1]||'';
     $('posDailyCount').classList.toggle('hidden',view!=='pos');
     updateReportShortcut(view);
@@ -760,6 +773,9 @@
   };
   document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>switchView(n.dataset.view));
   phoneViewport.addEventListener?.('change',updateMobileLayout);
+  tabletViewport.addEventListener?.('change',syncTabletPosLayout);
+  tabletTouch.addEventListener?.('change',syncTabletPosLayout);
+  window.addEventListener('resize',syncTabletPosLayout,{passive:true});
   updateMobileLayout();
   $('dashboardPrintReport').addEventListener('click',()=>{
     if(state.user?.role!=='User'||!(state.user.accessPermissions||[]).some(p=>p==='dashboard.view'||p==='reports.view'))return;
