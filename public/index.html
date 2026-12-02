@@ -383,7 +383,6 @@ html.dm-native-exit-supported #authScreen .dm-auth-exit{display:flex!important;a
  html.dm-commercial-v2:not(.dm-cashier-apk) body.legacy-authenticated #app.dm-tablet-pos:not(.hidden):not([aria-hidden="true"]){
   --dm-tablet-gap:.5rem;--dm-tablet-edge:.55rem;
   --dm-tablet-card-h:clamp(7.25rem,calc((100vh - 10rem)/3),10.5rem);
-  --dm-tablet-card-h:clamp(7.25rem,calc((100dvh - 10rem)/3),10.5rem);
   box-sizing:border-box!important;min-height:0!important;height:100vh!important;height:100dvh!important;
   max-height:100dvh!important;align-items:stretch!important;overflow:hidden!important;
   grid-template-rows:minmax(0,1fr)!important;
@@ -576,6 +575,13 @@ html.dm-native-exit-supported #authScreen .dm-auth-exit{display:flex!important;a
  html.dm-commercial-v2 body #app.dm-tablet-pos #view-pos #dmOrderPanel .quote-message:empty{display:none!important}
  html.dm-commercial-v2 body #app.dm-tablet-pos #view-pos #dmOrderPanel #payButton{
   display:block!important;position:relative!important;width:100%!important;min-height:2.75rem!important;font-size:.9rem!important;border-radius:.65rem!important;
+ }
+}
+@supports (height:100dvh){
+ @media screen and (min-width:700px) and (max-width:1440px){
+  html.dm-commercial-v2:not(.dm-cashier-apk) body.legacy-authenticated #app.dm-tablet-pos:not(.hidden):not([aria-hidden="true"]){
+   --dm-tablet-card-h:clamp(7.25rem,calc((100dvh - 10rem)/3),10.5rem);
+  }
  }
 }
 @media screen and (min-width:700px) and (max-width:1440px) and (orientation:landscape){
