@@ -437,13 +437,13 @@
   const low=rows.length?rows.flatMap(x=>(x.data.lowStock||[]).map(z=>({...z,branch:x.name}))):
    (main.lowStock||[]).map(x=>({...x,branch:'Selected scope'}));
   const body=low.length?'<div class="dm-kpi-table-scroll"><table><thead><tr><th>Branch</th><th>Ingredient</th>'+
-   '<th>On hand</th><th>Low-stock threshold</th></tr></thead><tbody>'+low.map(x=>
+   '<th>On hand</th><th>Reorder level</th><th>Recipe requirement</th><th>Reason</th></tr></thead><tbody>'+low.map(x=>
     '<tr><td>'+esc(x.branch)+'</td><th scope="row">'+esc(x.name)+'</th><td class="dm-kpi-number">'+
     esc(String(x.stock)+' '+String(x.uom||''))+'</td><td class="dm-kpi-number">'+
-    esc(String(x.lowStockThreshold)+' '+String(x.uom||''))+'</td></tr>').join('')+
+    esc(String(x.lowStockThreshold)+' '+String(x.uom||''))+'</td><td>'+esc(x.recipeRequiredQty==null?'—':String(x.recipeRequiredQty)+' '+String(x.uom||''))+'</td><td>'+esc(x.alertReason||'Low stock')+'</td></tr>').join('')+
    '</tbody></table></div>':empty('No low-stock ingredients reported.');
   return panel('Ingredients needing attention',body,
-   'Alert totals include all monitored ingredients; the dashboard returns up to ten example ingredients per branch.');
+   'Current stock is compared with the configured reorder level and the quantity needed for one active product or package.');
  }
  async function expenseCategoryPanel(main,period,run){
   if(context.role!=='Admin'&&!context.permissions.includes('expenses.view'))

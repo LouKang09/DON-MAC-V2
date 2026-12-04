@@ -251,8 +251,8 @@
    empty('No recorded exceptions match the current filters.');
  }
  function alerts(d){
-  return title('Alerts & Action Center','Current low-stock thresholds and recorded sales exceptions.')+
-   kpis([['Low stock ingredients',fmt(d.summary.stockAlertCount),'Recorded low-stock thresholds'],
+  return title('Alerts & Action Center','Current recipe and reorder-level shortages, and recorded sales exceptions.')+
+   kpis([['Low stock ingredients',fmt(d.summary.stockAlertCount),'Recipe and reorder-level alerts'],
     ['Voided transactions',fmt(d.summary.voided),'Selected period',d.daily.map(x=>x.voided)],
     ['Branches reviewed',fmt(d.branchesPerformance.length),'Selected franchise locations'],
     ['Attention entries',fmt(d.alerts.length),'Items in this action center']])+

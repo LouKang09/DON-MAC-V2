@@ -931,20 +931,27 @@
     else if(item.availabilityStatus==='composition_required')lines.push('PACKAGE COMPOSITION REQUIRED','Add the package contents in POS Catalog → Packages.');
     else if(item.availabilityStatus==='component_unavailable')lines.push('PACKAGE COMPONENT UNAVAILABLE');
     else if(item.available&&item.stockWarnings?.length)lines.push('LOW STOCK WARNING');
-    else if(!item.available)lines.push('WHY THIS ITEM IS NOT AVAILABLE');
+    else if(!item.available)lines.push('INSUFFICIENT INGREDIENT STOCK');
     for(const d of item.availabilityDetails||[]){
       if(d.message){lines.push(`• ${d.name}: ${d.message}`);continue;}
       const unit=d.uom?` ${d.uom}`:'';
       if(d.status==='ingredient_unavailable')lines.push(`• ${d.name}: ingredient is archived/unavailable`);
       else if(d.status==='out_of_stock')lines.push(`• ${d.name}: OUT OF STOCK — need ${num(d.required)}${unit}, current ${num(d.current)}${unit}`);
-      else if(d.status==='low_stock')lines.push(`• ${d.name}: LOW/INSUFFICIENT — need ${num(d.required)}${unit}, current ${num(d.current)}${unit}, short ${num(d.shortage)}${unit}`);
+      else if(d.status==='low_stock')lines.push(`• ${d.name}: need ${num(d.required)}${unit}, on hand ${num(d.current)}${unit}, short ${num(d.shortage)}${unit}`);
+      else if(d.status==='recipe_required')lines.push(`• ${d.name}: recipe required`);
+      else if(d.status==='product_unavailable')lines.push(`• ${d.name}: product unavailable`);
+      else if(d.status==='insufficient_stock')lines.push(`• ${d.name}: insufficient stock`);
     }
     for(const d of item.stockWarnings||[]){const unit=d.uom?` ${d.uom}`:'';lines.push(`• ${d.name}: low stock — current ${num(d.current)}${unit}, threshold ${num(d.threshold)}${unit}`);}
     return lines.join('\n');
   }
   function availabilityLabel(item){if(item.availabilityStatus==='recipe_required')return'RECIPE REQUIRED';if(item.availabilityStatus==='composition_required')return'COMPOSITION REQUIRED';if(item.availabilityStatus==='component_unavailable')return'COMPONENT UNAVAILABLE';if(!item.available)return'INSUFFICIENT INGREDIENT STOCK';if(item.stockWarnings?.length)return'LOW STOCK';return'';}
   function availabilityWrap(card,item,decision=null,reason=''){
-    const tip=[reason,stockTooltip(item,decision)].filter(Boolean).join('\n');
+    // A catalog-level failure already explains the reason; avoid duplicating
+    // its title and the planner's equivalent error. Cart-only failures keep their detail.
+    const base=availabilityTip(item);
+    const tip=item&&!item.available&&base?base:
+      [...new Set([reason,stockTooltip(item,decision)].filter(Boolean).flatMap(x=>x.split('\n')))].join('\n');
     if(!tip)return card;
     const attr=esc(tip).replace(/\n/g,'&#10;');
     return `<div class="availability-hover" tabindex="0" data-availability-tip="${attr}">${card}<button type="button" class="availability-hint dm-stock-warning" aria-label="View availability warning">!</button></div>`;
@@ -1335,6 +1342,7 @@
   function inventoryStatus(item){
     const stock=Number(item.stock)||0,threshold=Number(item.lowStockThreshold)||0;
     if(stock<=0)return {key:'out-of-stock',label:'Out of stock',rank:0};
+    if(item.recipeShortage)return {key:'critical',label:'Insufficient stock',rank:1};
     if(stock<=threshold&&threshold>0&&stock<=threshold*.5)return {key:'critical',label:'Critical',rank:1};
     if(stock<=threshold)return {key:'low-stock',label:'Low stock',rank:2};
     return {key:'in-stock',label:'In stock',rank:3};
@@ -2357,6 +2365,27 @@
      renderDashboard();
    }catch(err){toast(err.message);}
   }
+  let dashboardStockPage=1,dashboardStockScope='';
+  function renderDashboardStock(d){
+   if(!d)return;
+   const rows=Array.isArray(d.inventoryStock)?d.inventoryStock:(d.lowStock||[]);
+   const scope=String(d.branchId||'all')+':'+sessionGeneration;
+   if(scope!==dashboardStockScope){dashboardStockPage=1;dashboardStockScope=scope;}
+   const chosen=$('dashboardInventoryStatus')?.value||'attention';
+   const status=x=>Number(x.stock)<=0?'out':x.low||x.recipeShortage||Number(x.stock)<=Number(x.lowStockThreshold)?'low':'healthy';
+   const filtered=rows.filter(x=>chosen==='all'||(chosen==='attention'?status(x)!=='healthy':status(x)===chosen))
+    .sort((a,b)=>Number(a.stock)-Number(b.stock)||String(a.name).localeCompare(String(b.name)));
+   const pages=Math.max(1,Math.ceil(filtered.length/10));
+   dashboardStockPage=Math.min(pages,Math.max(1,dashboardStockPage));
+   const visible=filtered.slice((dashboardStockPage-1)*10,dashboardStockPage*10);
+   const branchLabel=x=>state.branches.find(b=>Number(b.id)===Number(x.branchId))?.name||'';
+   $('dashboardLowStock').innerHTML=visible.map(x=>`<tr><td>${esc(x.name)}${x.alertReason?'<small style="display:block;color:#a34a27">'+esc(x.alertReason)+'</small>':''}${!d.branchId&&x.branchId&&branchLabel(x)?'<small style="display:block">'+esc(branchLabel(x))+'</small>':''}</td><td>${esc(String(x.uom||'').toUpperCase())}</td><td class="num ${status(x)!=='healthy'?'stock-low':''}">${num(x.stock)}</td><td class="num">${num(x.lowStockThreshold)}${x.recipeShortage?'<small style="display:block">Recipe: '+num(x.recipeRequiredQty)+'</small>':''}</td></tr>`).join('')||'<tr><td colspan="4" class="stock-ok">No matching ingredients.</td></tr>';
+   $('dashboardInventoryCount').textContent=filtered.length+' of '+(d.metrics?.inventoryCount??rows.length)+' ingredients · Current stock';
+   const pager=$('dashboardInventoryPager');
+   if(pager){pager.innerHTML=pages<=1?'':'<span>Page '+dashboardStockPage+' of '+pages+'</span><button type="button" data-stock-page="-1" '+(dashboardStockPage===1?'disabled':'')+'>Previous</button><button type="button" data-stock-page="1" '+(dashboardStockPage===pages?'disabled':'')+'>Next</button>';
+    pager.querySelectorAll('[data-stock-page]').forEach(b=>b.onclick=()=>{dashboardStockPage+=Number(b.dataset.stockPage);renderDashboardStock(state.dashboard);});}
+  }
+  $('dashboardInventoryStatus')?.addEventListener('change',()=>{dashboardStockPage=1;renderDashboardStock(state.dashboard);});
   function renderDashboard(){
    const d=state.dashboard;if(!d)return;
    $('trendPeriodLabel').textContent=(d.grain==='hourly'?'HOURLY · ':'DAILY · ')+d.from+(d.to!==d.from?' TO '+d.to:'');
@@ -2434,7 +2463,7 @@
    }else{
      summaryNode.innerHTML=dashboardCardsMarkup;
    }
-   $('dashboardLowStock').innerHTML=d.lowStock.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(String(x.uom).toUpperCase())}</td><td class="num stock-low">${num(x.stock)}</td><td class="num">${num(x.lowStockThreshold)}</td></tr>`).join('')||'<tr><td colspan="4" class="stock-ok">No low-stock ingredients.</td></tr>';
+   renderDashboardStock(d);
    const max=Math.max(1,...d.categorySales.map(x=>x.amount));
    $('categorySales').innerHTML=d.categorySales.map(x=>`<div class="bar-row"><div><b>${esc(x.name)}</b><span>${peso(x.amount)}</span></div><div class="bar-track"><i style="width:${Math.max(2,x.amount/max*100)}%"></i></div></div>`).join('')||'<div class="empty-state">No sales this month.</div>';
    window.__donmacDashboardData=d;

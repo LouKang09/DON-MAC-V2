@@ -44,6 +44,7 @@
   });
  }
  async function refreshInventory(){
+  if(Array.isArray(window.__donmacDashboardData?.inventoryStock))return;
   if(inventoryLoadedAt&&Date.now()-inventoryLoadedAt<12000){renderInventory();return;}
   const seq=++inventoryRequest;
   $('dashboardInventoryCount').textContent='Loading shared company inventory…';
@@ -149,7 +150,7 @@
  }
  status.addEventListener('change',()=>{activityPage=1;refreshActivity()});
  period.addEventListener('change',()=>{activityPage=1;refreshActivity()});
- inventory.addEventListener('change',()=>{inventoryPage=1;renderInventory()});
+ inventory.addEventListener('change',()=>{if(Array.isArray(window.__donmacDashboardData?.inventoryStock))return;inventoryPage=1;renderInventory()});
  window.donmacDashboardFilters={refresh,refreshActivity,refreshInventory};
  if(window.__donmacDashboardData)refresh();
 })();

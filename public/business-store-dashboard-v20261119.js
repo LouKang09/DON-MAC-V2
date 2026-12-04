@@ -274,7 +274,7 @@
    detailCard('Ingredient cost of sales',statistic(rec.ingredientCost,true),
     'Historical recipe / sale-item cost snapshots; separate from purchased stock')+
    detailCard('Active employees',statistic(rec.employees),'Current active cashiers assigned to this branch')+
-   detailCard('Stock alerts',statistic(rec.lowStock),'Current below-threshold ingredients')+
+   detailCard('Stock alerts',statistic(rec.lowStock),'Current recipe shortages or reorder-level alerts')+
    detailCard('Voided transactions',statistic(rec.voided),'Original sale date falls in this month')+
    detailCard('Deleted transactions',statistic(rec.deleted),'Original sale date falls in this month')+
    detailCard('Successful logins · month',statistic(rec.loginCount),'Recorded from 19 Nov 2026 onward')+
