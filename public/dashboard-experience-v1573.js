@@ -32,7 +32,7 @@
  const custom=$('planWidgetCustomize');
  if(custom){custom.setAttribute('title',tooltip);custom.setAttribute('aria-label','Customize account dashboard widgets');}
  const inventoryNote=$('dashboardInventoryCount');
- if(inventoryNote){inventoryNote.setAttribute('title','Inventory quantities are maintained as shared company-wide stock, not separate branch balances.');}
+ if(inventoryNote){inventoryNote.setAttribute('title','Current inventory is evaluated against reorder levels and active recipe requirements for the selected scope.');}
  let lastBranch='',reconcileScheduled=false;
  function reconcile(){
    reconcileScheduled=false;
