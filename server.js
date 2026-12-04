@@ -718,8 +718,12 @@ async function createSale(user,body){
 }
 
 async function getInventory(includeInactive=false){
-  const r=includeInactive?await db.query(`SELECT id,code,display_name,uom,stock_qty,low_stock_threshold,active,updated_at FROM ingredients ORDER BY id`):await db.query(`SELECT id,code,display_name,uom,stock_qty,low_stock_threshold,active,updated_at FROM ingredients WHERE active=$1 ORDER BY id`,[true]);
-  return r.rows.map(x=>({id:Number(x.id),code:x.code,name:x.display_name,uom:x.uom,stock:Number(x.stock_qty),lowStockThreshold:Number(x.low_stock_threshold||0),low:Number(x.stock_qty)<=Number(x.low_stock_threshold||0),active:bool(x.active),updatedAt:x.updated_at}));
+  const r=await db.query('WITH product_needs AS (SELECT r.product_id,r.ingredient_id,SUM(r.quantity_required) AS needed FROM product_ingredients r JOIN products p ON p.id=r.product_id WHERE p.active=$1 AND r.quantity_required>0 GROUP BY r.product_id,r.ingredient_id), '+
+    'package_needs AS (SELECT r.ingredient_id,pi.package_id,SUM(r.needed*pi.quantity) AS needed FROM product_needs r JOIN package_items pi ON pi.product_id=r.product_id JOIN packages p ON p.id=pi.package_id WHERE p.active=$1 AND pi.quantity>0 GROUP BY r.ingredient_id,pi.package_id), '+
+    'needs AS (SELECT ingredient_id,MAX(needed) AS required FROM (SELECT ingredient_id,needed FROM product_needs UNION ALL SELECT ingredient_id,needed FROM package_needs) n GROUP BY ingredient_id) '+
+    'SELECT i.id,i.code,i.display_name,i.uom,i.stock_qty,i.low_stock_threshold,i.active,i.updated_at,COALESCE(n.required,0) AS recipe_required_qty FROM ingredients i LEFT JOIN needs n ON n.ingredient_id=i.id'+(includeInactive?'':' WHERE i.active=$1')+' ORDER BY i.id',[true]);
+  const {stockAlert}=require('./lib/branch-catalog-read');
+  return r.rows.map(x=>({id:Number(x.id),code:x.code,name:x.display_name,uom:x.uom,stock:Number(x.stock_qty),lowStockThreshold:Number(x.low_stock_threshold||0),active:bool(x.active),updatedAt:x.updated_at,...stockAlert(x.stock_qty,x.low_stock_threshold,x.recipe_required_qty,bool(x.active))}));
 }
 function validateMovementItems(items){if(!Array.isArray(items)||!items.length)throw Object.assign(new Error('Select at least one ingredient.'),{status:400});for(const x of items){const qty=Number(x.qty);if(!Number.isInteger(Number(x.ingredientId))||Number(x.ingredientId)<=0)throw Object.assign(new Error('Invalid ingredient.'),{status:400});if(!Number.isFinite(qty)||!(qty>0))throw Object.assign(new Error('Each quantity must be a finite number greater than zero.'),{status:400});}}
 async function replenish(user,body){
@@ -1499,7 +1503,7 @@ async function dashboardData(params={},branchId=null,user=null){
     return ['Coffee','Non Coffee','Food'].includes(name)||vals.some(v=>v>0);
   }).map(name=>({name,values:categoryBuckets.get(name).map(v=>money(v))}));
 
-  const lowStock=inv.filter(x=>x.low).sort((a,b)=>a.stock-b.stock).slice(0,10);
+  const lowStock=inv.filter(x=>x.low).sort((a,b)=>a.stock-b.stock);
   const groupedProducts=new Map();
   for(const row of monthItems){
     if(bool(row.is_add_on))continue;
@@ -1570,7 +1574,7 @@ async function dashboardData(params={},branchId=null,user=null){
       name:x.name,quantity:Number(x.qty||0),net:money(Number(x.amount||0))
     })),performanceProducts,
     topProducts:topProducts.map(x=>({name:x.name,qty:x.qty,actual:null})),
-    lowStock,categorySales:[...categoryMap].map(([name,amount])=>({name,amount})),recentTransactions};
+    lowStock,inventoryStock:inv,categorySales:[...categoryMap].map(([name,amount])=>({name,amount})),recentTransactions};
 }
 
 /* Plan dashboard insights: read-only aggregates from saved transactions.
