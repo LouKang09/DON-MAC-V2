@@ -95,7 +95,7 @@
   const defs=[
    {name:'Team',views:['users']},
    {name:'Transactions',views:['transactions','expenses']},
-   {name:'Management',views:['reports','advanced','supply','catalog','logs','account']}
+   {name:'Management',views:['reports','advanced','custom-reports','supply','catalog','logs','account']}
   ];
   const mobileGroups=[];
   defs.forEach(def=>{
