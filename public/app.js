@@ -1,7 +1,7 @@
 // Coffee POS v1.5.7 safe loader: core/login first, enhancements only after authentication.
 (() => {
   'use strict';
-  const VERSION = '1.6.67-recipe-stock-alerts-20261204';
+  const VERSION = '1.6.68-custom-reports-20261205';
   let enhancementsStarted = false;
 
   const loadScript = src => new Promise((resolve, reject) => {
@@ -119,7 +119,7 @@
       // upgrade lock remains even on paid Business accounts.
       await loadScript('/advanced-analytics-v20261108.js?v=20261120-branch-cards');
       // Keep the same mobile navigation behavior for newly provisioned and legacy franchises.
-      await loadScript('/mobile-nav-v1529.js?v=20261116-shell');
+      await loadScript('/mobile-nav-v1529.js?v=20261205-custom-reports');
       // The original Main POS shell still needs the matching enhancement styles.
       loadCss('supplyFranchiseLiveCss','/supply-franchise.css');
       loadCss('internalChatLiveCss','/internal-chat.css');
@@ -221,8 +221,8 @@
   // Authentication and the proven POS core always load first.
   loadScript('/ui-utils.js')
     .then(() => loadScript('/pos-stock-limit-v20261114.js'))
-    .then(() => loadScript('/franchise-unified-adapter.js?v=20261126-owner-receipt'))
-    .then(() => loadScript('/app-core.js?v=20261204-recipe-alerts'))
+    .then(() => loadScript('/franchise-unified-adapter.js?v=20261205-custom-reports'))
+    .then(() => loadScript('/app-core.js?v=20261205-custom-reports'))
     .then(() => {
       watchForAuthenticatedApp();
       setTimeout(() => {
