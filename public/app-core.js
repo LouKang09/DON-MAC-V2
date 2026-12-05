@@ -48,6 +48,22 @@
     role:state.user?.role||null,
     subscription:state.user&&state.subscription?{...state.subscription}:null
   });
+  // Custom reports are available only for active Business accounts in the
+  // isolated production schema. The server independently verifies access.
+  function canCustomReports(){
+    const sub=state.subscription;
+    return !!(state.user?.liveMode&&state.user.role==='Admin'&&sub?.plan==='BUSINESS'&&
+      ['PAID','TRIAL'].includes(sub.status)&&!(sub.status==='TRIAL'&&sub.renewAt&&Date.parse(sub.renewAt)<=Date.now()));
+  }
+  function syncCustomReports(){
+    const allowed=canCustomReports();
+    document.querySelectorAll('#app [data-view="custom-reports"]').forEach(el=>{
+      el.classList.toggle('hidden',!allowed);el.disabled=!allowed;
+      el.setAttribute('aria-hidden',String(!allowed));
+    });
+    window.donmacCustomReports?.setAccess(allowed);
+    if(!allowed&&$('view-custom-reports')?.classList.contains('active'))switchView('dashboard');
+  }
   function discardPreviousAccount(){
     sessionGeneration++;
     catalogRequestGeneration++;
@@ -56,6 +72,7 @@
     state.recipeRows=[];state.compositionRows=[];state.branches=[];state.userList=[];
     state.posBranchId=null;state.subscription=null;state.transferAvailable=null;$('view-dashboard')?.classList.remove('dm-free-dashboard');
     window.__donmacDashboardData=null;
+    window.donmacCustomReports?.clear?.();
     window.donmacDashboardDrilldown?.clear?.();
     window.donmacBusinessStore?.clear?.();
     window.donmacFranchiseUnified=false;
@@ -342,7 +359,7 @@
     document.querySelectorAll('#app button[data-view]').forEach(button=>{
       // Reuse every existing Owner sidebar view in the SAME Main POS layout.
       // Requests from NEW workspaces remain isolated by the API adapter and server.
-      const allowed=isAdmin?button.dataset.view!=='pos'&&button.dataset.view!=='attendance':cashierViews.has(button.dataset.view);
+      const allowed=button.dataset.view==='custom-reports'?canCustomReports():isAdmin?button.dataset.view!=='pos'&&button.dataset.view!=='attendance':cashierViews.has(button.dataset.view);
       button.classList.toggle('hidden',!allowed);
       button.disabled=!allowed;
       button.setAttribute('aria-hidden',String(!allowed));
@@ -413,7 +430,7 @@
       '<label><input type="checkbox" value="'+b.id+'" '+(kept.includes(b.id)?'checked':'')+' />'+esc(b.name)+'</label>').join('');
   }
   function renderDevSubscription(){
-    const sub=state.subscription;if(!sub)return;
+    const sub=state.subscription;syncCustomReports();if(!sub)return;
     const business=sub.plan==='BUSINESS',admin=state.user?.role==='Admin';
     const subscribed=['PRO','BUSINESS'].includes(sub.plan)&&['PAID','TRIAL'].includes(sub.status);
     const free=!subscribed&&(sub.plan==='FREE'||sub.plan==='TRIAL'||sub.trialSelectionRequired===true);
@@ -421,7 +438,7 @@
     if(free&&sub.trialSelectionRequired&&admin&&!trialDeferred){const modal=$('dmTrialDialog');if(modal&&!modal.open)modal.showModal();}
     $('view-dashboard').classList.toggle('dm-free-dashboard',free&&admin);
     if($('dmFreeDashboardNotice'))$('dmFreeDashboardNotice').hidden=!(free&&admin);
-    const planLabel=sub.trialSelectionRequired?'Choose Trial Plan':(free?'Free':business?'Business':'Pro')+(trial?' · Trial':' Plan User');
+    const planLabel=free?'Choose Trial Plan':(business?'Business':'Pro')+(trial?' · Trial':' Plan User');
     $('accountPlanPill').textContent=planLabel;
     $('accountPlanPill').closest('.account-plan-top-control')?.setAttribute('aria-label','Account Type: '+planLabel);
     const awaiting=!!sub.trialSelectionRequired;
@@ -434,11 +451,11 @@
     // alone decides whether to approve it. Live mode is not a reason to lock this form.
     $('accountPlanSelect').disabled=!admin;
     $('saveAccountPlan').disabled=!admin;
-    $('accountPlanName').textContent=free?'Free':business?'Business':'Pro';
+    $('accountPlanName').textContent=free?'Choose Pro or Business trial':business?'Business':'Pro';
     $('accountStartedAt').textContent=planDisplayDate(sub.startedAt);
     $('accountRenewAt').textContent=planDisplayDate(sub.renewAt);
     $('accountRemaining').textContent=sub.daysRemaining==null?'—':String(sub.daysRemaining);
-    const label=({TRIAL:'30-day trial',FREE:'No payment required',PAID:'Paid',ON_HOLD:'On Hold',UNPAID:'Unpaid',NOT_CONFIGURED:'Not configured'})[sub.status]||'Not configured';
+    const label=({TRIAL:'30-day trial',FREE:'Trial plan not selected',PAID:'Paid',ON_HOLD:'On Hold',UNPAID:'Unpaid',NOT_CONFIGURED:'Not configured'})[sub.status]||'Not configured';
     $('accountPaymentStatus').textContent='Payment status: '+label;
     $('accountPaymentStatus').dataset.status=sub.status;
     $('accountPlanMessage').textContent=sub.pendingPlan?
@@ -718,6 +735,7 @@
     viewLastAutoRefresh[view]=now;return true;
   }
   function switchView(view){
+    if(view==='custom-reports'&&!canCustomReports())view=state.user?.role==='User'?'pos':'dashboard';
     if(view==='pos'&&state.user?.role!=='User')view='dashboard';
     // Cashier timekeeping is a mobile-only paid payroll entitlement.
     if(view==='attendance'&&!(state.user?.role==='User'&&window.donmacAttendanceEligible===true&&
@@ -741,7 +759,7 @@
     if(view!=='pos'||!$('view-pos').classList.contains('active'))setMobileCheckout(false,{scroll:false});
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===`view-${view}`));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===view));
     syncTabletPosLayout();
-    const titles={dashboard:['OPERATIONS','Dashboard'],pos:['','Welcome to Don Macchiatos POS'],inventory:['INVENTORY','Stock Management'],reports:['REPORTING','Sales Report'],catalog:['ADMINISTRATION','POS Catalog'],users:['ADMINISTRATION','Cashier Accounts'],supply:['FRANCHISE PROCUREMENT','Supply Chain'],advanced:['BUSINESS FEATURES','Advanced Analytics'],account:['SUBSCRIPTION','Account Settings'],logs:['AUDIT','System Logs'],chat:['TEAM','Messages'],transactions:['TRANSACTIONS','Transaction Ledger'],expenses:['TRANSACTIONS','Expenses Ledger'],attendance:['TIMEKEEPING','Time & Attendance'],payroll:['EMPLOYEE MANAGEMENT','Payroll & Attendance']};$('viewEyebrow').textContent=titles[view]?.[0]||'';$('viewTitle').textContent=titles[view]?.[1]||'';
+    const titles={dashboard:['OPERATIONS','Dashboard'],pos:['','Welcome to Don Macchiatos POS'],inventory:['INVENTORY','Stock Management'],reports:['REPORTING','Sales Report'],catalog:['ADMINISTRATION','POS Catalog'],users:['ADMINISTRATION','Cashier Accounts'],supply:['FRANCHISE PROCUREMENT','Supply Chain'],advanced:['BUSINESS FEATURES','Advanced Analytics'],'custom-reports':['BUSINESS FEATURES','My Reports'],account:['SUBSCRIPTION','Account Settings'],logs:['AUDIT','System Logs'],chat:['TEAM','Messages'],transactions:['TRANSACTIONS','Transaction Ledger'],expenses:['TRANSACTIONS','Expenses Ledger'],attendance:['TIMEKEEPING','Time & Attendance'],payroll:['EMPLOYEE MANAGEMENT','Payroll & Attendance']};$('viewEyebrow').textContent=titles[view]?.[0]||'';$('viewTitle').textContent=titles[view]?.[1]||'';
     $('posDailyCount').classList.toggle('hidden',view!=='pos');
     updateReportShortcut(view);
     updatePosDateTime();
@@ -752,6 +770,7 @@
     window.donmacBusinessStore?.onViewChange?.(view);
     window.donmacPayroll?.onViewChange?.(view);
     if(view==='dashboard')loadDashboard();
+    if(view==='custom-reports')window.donmacCustomReports?.open?.();
     if(view==='inventory'){
       if(shouldLoadOnNavigation('inventory',7000))loadInventory();
       loadDevSubscription();
