@@ -219,6 +219,7 @@
   window.addEventListener('focus',()=>{if(state.user)window.donmacCheckAccountAccess();});
   function toast(msg){if(window.donmacPrompt){void window.donmacPrompt.notify(String(msg));return;}const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),3500);}
   function showAuth(setupRequired){
+    window.donmacCustomReports?.clear?.();
     setMobileCheckout(false,{scroll:false});
     window.donmacPrompt?.reset();
     window.donmacGuides?.onLogout?.();
