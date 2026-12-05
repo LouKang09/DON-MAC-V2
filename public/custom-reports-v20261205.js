@@ -114,7 +114,7 @@
  async function save(){
   if(!allowed||!model||!dirty||busy)return;const session=epoch;busy=true;notice('Saving report layouts…');render();
   try{const d=await requestApi('/api/custom-reports',{method:'PUT',body:{revision:model.revision,defaultId:model.defaultId,reports:model.reports}});if(session!==epoch||!allowed)return;model=d;saved=clone(d);dirty=false;notice('Saved to your franchise account.');}
-  catch(e){if(session===epoch)notice(e.message||'Could not save report layouts.',true);}
+  catch(e){if(session===epoch){if(e.status===403||e.status===401||e.status===503)preview=null;notice(e.message||'Could not save report layouts.',true);}}
   finally{if(session===epoch){busy=false;render();}}
  }
  function printReport(){
