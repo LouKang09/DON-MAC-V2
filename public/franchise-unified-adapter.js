@@ -62,6 +62,10 @@
   const data=bodyOf(options),selected=()=>scopedBranch(state,url.searchParams.get('branchId'));
   // Reading auth/session status still uses the established identity endpoint; the
   // caller excludes these routes before invoking this module.
+  if(p==='/api/custom-reports'&&(method==='GET'||method==='PUT'))
+   return live('/api/live/custom-reports',method,method==='PUT'?data:undefined);
+  if(p==='/api/custom-reports/preview'&&method==='POST')
+   return live('/api/live/custom-reports/preview','POST',data);
   if(p==='/api/catalog'&&method==='GET')return live('/api/live/catalog'+qs(selected()));
   if(p==='/api/quote'&&method==='POST')
    return live('/api/live/quote','POST',{...data,branchId:scopedBranch(state)});
