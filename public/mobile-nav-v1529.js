@@ -8,7 +8,7 @@
   const more=$('mobileMoreButton'),closeButton=$('mobileMoreClose'),signout=$('mobileSignOutButton');
   if(!bar||!panel||!more||!closeButton||!signout)return;
 
-  const management=new Set(['reports','catalog','users','logs','supply','advanced','account','transactions','expenses','payroll','chat']);
+  const management=new Set(['reports','catalog','users','logs','supply','advanced','custom-reports','account','transactions','expenses','payroll','chat']);
   const mobile=window.matchMedia('(max-width:699px)');
   let lastFocus=null;
 
