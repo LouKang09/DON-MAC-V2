@@ -1,0 +1,62 @@
+/* Custom Reports — intentionally scoped to this new view. */
+#dmCustomReports{--cr-green:#095b3d;--cr-ink:#163d2b;--cr-muted:#60796b;--cr-line:#dbe6df;display:grid;gap:12px;min-width:0;color:var(--cr-ink)}
+#dmCustomReports .card{min-width:0;padding:clamp(12px,1.3vw,20px)}
+#dmCustomReports h2,#dmCustomReports h3,#dmCustomReports p{margin:0}
+#dmCustomReports .dm-cr-title,#dmCustomReports .dm-cr-selectline,#dmCustomReports .dm-cr-library{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#dmCustomReports .dm-cr-title h2{font-size:1.55rem;margin:.15rem 0}
+#dmCustomReports .dm-cr-title p,#dmCustomReports .dm-cr-library p{font-size:.83rem;color:var(--cr-muted);margin-top:4px}
+#dmCustomReports .dm-cr-top{display:grid;gap:12px}
+#dmCustomReports .dm-cr-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#dmCustomReports button{min-height:36px;border:1px solid #c6dacd;border-radius:10px;background:#edf5ef;color:var(--cr-green);padding:6px 12px;font-size:.8rem;font-weight:700;white-space:normal;cursor:pointer}
+#dmCustomReports button.primary{background:var(--cr-green);color:#fff;border-color:var(--cr-green)}
+#dmCustomReports button:disabled{opacity:.45;cursor:not-allowed}
+#dmCustomReports button.dm-cr-remove{background:#fff1f0;border-color:#f2cecc;color:#a63232}
+#dmCustomReports button:focus-visible,#dmCustomReports select:focus-visible,#dmCustomReports input:focus-visible{outline:2px solid #22805a;outline-offset:2px}
+#dmCustomReports label{display:grid;gap:5px;min-width:0;font-size:.76rem;font-weight:650}
+#dmCustomReports label span{color:var(--cr-muted)}
+#dmCustomReports input:not([type=checkbox]),#dmCustomReports select{width:100%;min-width:0;max-width:100%;border:1px solid #c6dacd;border-radius:999px;background:#fff;color:var(--cr-ink);padding:7px 11px;min-height:36px;box-sizing:border-box;font-size:.83rem}
+#dmCustomReports .dm-cr-selectline label{flex:1 1 170px}
+#dmCustomReports .dm-cr-selectline h3{flex:1 1 170px;font-size:1.1rem}
+#dmCustomReports .dm-cr-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
+#dmCustomReports .dm-cr-library .dm-cr-toolbar{flex:1 1 310px}
+#dmCustomReports #dmCrLibrary{flex:1 1 180px;width:auto}
+#dmCustomReports .dm-cr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+#dmCustomReports .dm-cr-widget{grid-column:span var(--cr-span,3);min-width:0;overflow:hidden;background:#fff;border:1px solid var(--cr-line);border-radius:15px;padding:clamp(10px,1.1vw,16px);box-shadow:0 3px 9px #173e2b09;display:grid;gap:10px}
+#dmCustomReports .dm-cr-widget header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#dmCustomReports .dm-cr-widget header small{font-size:.67rem;font-weight:700;color:var(--cr-muted);text-transform:uppercase;letter-spacing:.04em}
+#dmCustomReports .dm-cr-widget h3{font-size:1rem;overflow-wrap:anywhere}
+#dmCustomReports .dm-cr-widget-actions{display:flex;gap:4px;flex-wrap:wrap}
+#dmCustomReports .dm-cr-widget-actions button{min-width:32px;min-height:32px;padding:3px 8px}
+#dmCustomReports .dm-cr-grip{cursor:grab}
+#dmCustomReports .dm-cr-widget-settings{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:8px;background:#f3f7f4;border-radius:10px}
+#dmCustomReports .dm-cr-widget-settings label{flex:1 1 85px}
+#dmCustomReports .dm-cr-widget-settings .dm-cr-check{display:flex;align-items:center;gap:5px;flex:1 1 120px;font-size:.75rem}
+#dmCustomReports .dm-cr-check input{accent-color:var(--cr-green)}
+#dmCustomReports .dm-cr-value{font-size:clamp(1.3rem,2.4vw,2rem);font-weight:800;color:var(--cr-green);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#dmCustomReports .dm-cr-scope,#dmCustomReports .dm-cr-note,#dmCustomReports #dmCrStatus{font-size:.77rem;color:var(--cr-muted);line-height:1.45}
+#dmCustomReports .dm-cr-placeholder{font-size:.84rem;color:var(--cr-muted);padding:8px 0}
+#dmCustomReports .dm-cr-error{color:#ac3838!important}
+#dmCustomReports .dm-cr-table{overflow:auto;max-height:390px;overscroll-behavior:contain}
+#dmCustomReports table{width:100%;border-collapse:collapse;font-size:.78rem;white-space:normal}
+#dmCustomReports td,#dmCustomReports th{border-bottom:1px solid var(--cr-line);padding:9px 7px;text-align:left}
+#dmCustomReports th{background:#f1f6f2;position:sticky;top:0;z-index:1;color:#345d47}
+#dmCustomReports td:last-child{font-weight:650}
+#dmCustomReports .dm-cr-bars{display:grid;gap:10px;max-height:390px;overflow:auto}
+#dmCustomReports .dm-cr-bar-label{display:flex;justify-content:space-between;align-items:start;gap:8px;font-size:.77rem}
+#dmCustomReports .dm-cr-bar-label span{overflow-wrap:anywhere}
+#dmCustomReports .dm-cr-bar-label b{flex-shrink:0}
+#dmCustomReports .dm-cr-track{height:9px;background:#eaf2eb;border-radius:999px;overflow:hidden;margin-top:4px}
+#dmCustomReports .dm-cr-track i{display:block;height:100%;border-radius:999px}
+#dmCustomReports .dm-cr-pie-wrap{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap}
+#dmCustomReports .dm-cr-pie{width:clamp(130px,18vw,210px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+#dmCustomReports .dm-cr-pie>div{background:white;width:66%;aspect-ratio:1;border-radius:50%;display:grid;align-content:center;text-align:center;padding:5px;box-sizing:border-box}
+#dmCustomReports .dm-cr-pie small{font-size:.65rem;color:var(--cr-muted)}
+#dmCustomReports .dm-cr-pie b{font-size:.78rem;overflow-wrap:anywhere}
+#dmCustomReports .dm-cr-legend{display:grid;gap:6px;flex:1 1 180px;max-height:320px;overflow:auto}
+#dmCustomReports .dm-cr-legend>div{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:5px;align-items:center;font-size:.75rem}
+#dmCustomReports .dm-cr-legend i{width:9px;height:9px;border-radius:50%}
+#dmCustomReports .dm-cr-legend small{grid-column:2/4;color:var(--cr-muted)}
+#dmCustomReports .dm-cr-line{width:100%;max-height:260px;color:var(--cr-ink)}
+#dmCustomReports details summary{cursor:pointer;font-size:.77rem;color:var(--cr-green)}
+@media(max-width:1000px){#dmCustomReports .dm-cr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dmCustomReports .dm-cr-widget[style*="--cr-span:3"]{grid-column:1/-1}}
+@media(max-width:699px){#dmCustomReports .dm-cr-grid{grid-template-columns:minmax(0,1fr)}#dmCustomReports .dm-cr-widget{grid-column:1/-1}#dmCustomReports .dm-cr-toolbar button{min-height:42px}#dmCustomReports .dm-cr-title h2{font-size:1.3rem}}
