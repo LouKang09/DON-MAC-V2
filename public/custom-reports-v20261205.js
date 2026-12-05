@@ -62,14 +62,15 @@
   const m=meta(w.metric),d=preview?.widgets?.[w.id];
   if(!d)return '<p class="dm-cr-placeholder">Preview to load current POS records.</p>';
   let body;
-  if(m.kind==='money'||m.kind==='count')body='<div class="dm-cr-value">'+esc(format(d.value,d.unit))+'</div>';
+  if(d.unavailable)body='<p class="dm-cr-placeholder">Not available</p>';
+  else if(m.kind==='money'||m.kind==='count')body='<div class="dm-cr-value">'+esc(format(d.value,d.unit))+'</div>';
   else if(!d.rows?.length)body='<p class="dm-cr-placeholder">No matching records.</p>';
   else if(m.kind==='stock')body=stockTable(d.rows);
   else if(w.view==='bar')body=bars(d.rows,d.unit);
   else if(w.view==='pie')body=pie(d.rows,d.unit);
   else if(w.view==='line')body=line(d.rows,d.unit);
   else body=table(d.rows,d.unit);
-  return '<p class="dm-cr-scope">'+esc(d.branch)+' · '+esc(m.kind==='stock'||w.metric==='stock-count'?'Current stock':d.from+' to '+d.to)+'</p>'+body+(d.note?'<p class="dm-cr-note">'+esc(d.note)+'</p>':'');
+  return '<p class="dm-cr-scope">'+esc(d.branch)+' · '+esc(m.kind==='stock'||['stock-count','missing-recipes','pending-supplies'].includes(w.metric)?'Current snapshot':d.from+' to '+d.to)+'</p>'+body+(d.note?'<p class="dm-cr-note">'+esc(d.note)+'</p>':'');
  }
  function widget(w,i,r){
   const m=meta(w.metric);if(!m)return '';
