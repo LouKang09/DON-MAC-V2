@@ -119,7 +119,7 @@
       // upgrade lock remains even on paid Business accounts.
       await loadScript('/advanced-analytics-v20261108.js?v=20261120-branch-cards');
       // Keep the same mobile navigation behavior for newly provisioned and legacy franchises.
-      await loadScript('/mobile-nav-v1529.js?v=20261116-shell');
+      await loadScript('/mobile-nav-v1529.js?v=20261205-custom-reports');
       // The original Main POS shell still needs the matching enhancement styles.
       loadCss('supplyFranchiseLiveCss','/supply-franchise.css');
       loadCss('internalChatLiveCss','/internal-chat.css');
